@@ -1,0 +1,69 @@
+import { useState } from "react"
+import {CalendarPlus,MapPin,MessageCircle,Plus,ChevronLeft,ChevronRight} from "lucide-react"
+import {useCare} from "@/hooks/use-care"
+import {day,dateKey,uid,when, type Visit} from "@/lib/api-client/models"
+import {sampleVisit} from "@/lib/api-client/sample"
+import {IconArt,Modal,Tasks} from "./companions"
+import {Button} from "./ui/button"
+
+function Calendar({visit,pick,full,add}:{visit?:Visit;pick:(id:string)=>void;full:boolean;add:(d:string)=>void}){
+ const {care}=useCare()
+ const initial=visit?new Date(visit.scheduledAt):day()
+ const [month,setMonth]=useState(initial)
+ const base=new Date(month.getFullYear(),month.getMonth(),1)
+ const [selected,select]=useState(dateKey(initial))
+ const start=full?base:initial
+ const days=Array.from({length:full?Math.ceil(((base.getDay()+6)%7+new Date(month.getFullYear(),month.getMonth()+1,0).getDate())/7)*7:7},(_,i)=>day(i-(start.getDay()+6)%7,12,start))
+ const move=(dir:number)=>setMonth(new Date(base.getFullYear(),base.getMonth()+dir,1))
+ return <div className="surface calendar">{full&&<div className="row spread"><Button variant="ghost" size="icon" aria-label="Previous month" onClick={()=>move(-1)}><ChevronLeft/></Button><b>{base.toLocaleDateString('en-US',{month:'long',year:'numeric'})}</b><Button variant="ghost" size="icon" aria-label="Next month" onClick={()=>move(1)}><ChevronRight/></Button></div>}
+ <div className="week">{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=><small key={d}>{d}</small>)}
+ {days.map(d=>{const key=dateKey(d),v=care.visits.find(a=>dateKey(new Date(a.scheduledAt))===key)
+ return <button key={key} aria-label={d.toDateString()+(v?' '+v.specialty:'')} aria-pressed={key===selected} className={(v?'has-visit ':'')+(full&&d.getMonth()!==month.getMonth()?'outside':'')} onClick={()=>{select(key);if(v)pick(v.id);else add(key)}}>{d.getDate()}</button>})}</div></div>
+}
+export function Milo({full=false,open}:{full?:boolean;open:()=>void}){
+ const {care,change,busy}=useCare()
+ const [id,pick]=useState('')
+ const [form,setForm]=useState('')
+ const [date,setDate]=useState('')
+ const visit=care.visits.find(v=>v.id===id)||care.visits[0]
+ const path='milo/appointments/'+visit?.id
+ const add=(d:string)=>{setDate(d);setForm('Schedule a visit')}
+ const tasks=visit?.prepTasks||[]
+ const ask=()=>setForm('Add a question')
+ const questions=visit?.doctorQuestions||[]
+ return <>
+ <div className="stack">
+ {visit?<button className="surface visit row" onClick={open}><IconArt id="calendar" size={102}/><div><h3>{visit.specialty}</h3><b>{when(visit.scheduledAt)}</b><p className="row"><MapPin/>{visit.doctorName}</p>{full&&visit.location&&<p>{visit.location}</p>}</div></button>:<p className="surface">No upcoming visits.</p>}
+ <Calendar key={visit?.id} visit={visit} pick={pick} full={full} add={add}/>
+ {full&&<><Button onClick={()=>add(dateKey(day(1)))}><CalendarPlus/>Schedule a visit</Button><section className="surface"><h3>Upcoming visits</h3>{care.visits.map(v=><button key={v.id} className="row spread list-item" onClick={()=>pick(v.id)} aria-pressed={v===visit}><span>{v.specialty}<small>{v.doctorName}</small></span>{when(v.scheduledAt)}</button>)}</section></>}
+ </div>
+ {visit?<div className="stack grow">
+ <div className="surface grow"><Tasks title="Visit checklist" items={tasks} mode="ring" toggle={t=>change(path+'/tasks/'+t.id,{completed:!t.completed},c=>{c.visits.find(v=>v.id===visit.id)!.prepTasks!.find(i=>i.id===t.id)!.completed=!t.completed},'PATCH','')}/>
+ {full&&<Button variant="ghost" size="sm" onClick={()=>setForm('Add a task')}><Plus/>Add a task</Button>}</div>
+ {full?<div className="surface"><h3>Questions for your doctor</h3>{questions.length===0&&<p>No questions yet.</p>}{questions.map(q=><label key={q.id} className="row list-item"><input type="checkbox" aria-label={'Asked '+q.question} checked={q.asked} disabled={busy} onChange={()=>change(path+'/questions/'+q.id,{asked:!q.asked},c=>{c.visits.find(v=>v.id===visit.id)!.doctorQuestions!.find(i=>i.id===q.id)!.asked=!q.asked},'PATCH')}/>{q.question}</label>)}</div>:<button className="question row" onClick={open}><MessageCircle/><span className="truncate">{questions.at(-1)?.question||'Plan what to ask your doctor'}</span></button>}
+ <Button variant={full?'default':'outline'} onClick={ask}><Plus/>Add a question</Button></div>:!full&&<Button onClick={()=>add(dateKey(day(1)))}>Schedule a visit</Button>}
+ <Modal title={form} open={!!form} onOpenChange={v=>{if(!v)setForm('')}}><form className="stack" onSubmit={async e=>{
+ e.preventDefault()
+ const fd=new FormData(e.currentTarget)
+ const get=(k:string)=>String(fd.get(k)||'').trim()
+ const value=get('value')
+ let saved=false
+ if(form==='Schedule a visit'){
+ const scheduledAt=new Date(get('date')+'T'+get('time')).toISOString()
+ const body={title:get('visit'),specialty:get('visit'),doctorName:get('doctor'),location:get('location'),scheduledAt}
+ const key=uid()
+ saved=await change('milo/appointments',body,c=>{c.visits.push(sampleVisit(key,body.specialty,body.doctorName,scheduledAt,body.location));c.visits.sort((a,b)=>a.scheduledAt.localeCompare(b.scheduledAt))})
+ if(saved)pick(key)
+ }else if(visit&&value){
+ const question=form==='Add a question'
+ saved=await change(path+(question?'/questions':'/tasks'),question?{question:value}:{title:value},c=>{
+ const target=c.visits.find(v=>v.id===visit.id)!
+ if(question)(target.doctorQuestions??=[]).push({id:uid(),question:value,asked:false})
+ else (target.prepTasks??=[]).push({id:uid(),title:value,completed:false})
+ })
+ }
+ if(saved)setForm('')
+ }}>
+ {form==='Schedule a visit'?<><label>Visit type<input required name="visit" maxLength={120} placeholder="Cardiology"/></label><label>Doctor<input required maxLength={120} name="doctor"/></label><label>Location<input name="location" maxLength={160}/></label><label>Date<input type="date" name="date" required defaultValue={date} min={dateKey(day())}/></label><label>Time<input type="time" name="time" required defaultValue="10:00"/></label></>:<label>{form==='Add a task'?'Task':'What would you like to ask?'}<textarea name="value" required maxLength={form==='Add a task'?200:500}/></label>}
+ <Button disabled={busy}>Save</Button></form></Modal></>
+}
