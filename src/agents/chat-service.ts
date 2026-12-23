@@ -1,0 +1,393 @@
+import { and, asc, desc, eq } from "drizzle-orm";
+import { generateText, stepCountIs, streamText } from "ai";
+import type {
+  AgentConversation,
+  AgentMessage,
+  AgentThreadSummary,
+  SendAgentMessageInput,
+} from "@/contracts/agents";
+import type { AgentId } from "@/contracts/common";
+import { getDb, schema } from "@/db";
+import { buildAuthorizedPatientContext } from "@/server/context-hub";
+import { NotFoundError } from "@/server/http";
+import { AGENT_METADATA, buildAgentSystemPrompt } from "./prompts";
+import { getLanguageModel } from "./provider";
+import { buildToolsForAgent } from "./tools";
+
+function serializeConversation(
+  row: typeof schema.agentConversations.$inferSelect
+): AgentConversation {
+  return {
+    id: row.id,
+    userId: row.userId,
+    agentId: row.agentId,
+    title: row.title,
+    lastMessagePreview: row.lastMessagePreview,
+    lastMessageAt: row.lastMessageAt ? row.lastMessageAt.toISOString() : null,
+    unreadCount: row.unreadCount,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+export function serializeAgentMessage(
+  row: typeof schema.agentMessages.$inferSelect
+): AgentMessage {
+  return {
+    id: row.id,
+    conversationId: row.conversationId,
+    userId: row.userId,
+    agentId: row.agentId,
+    role: row.role as AgentMessage["role"],
+    content: row.content,
+    inputMode: row.inputMode as AgentMessage["inputMode"],
+    audioRecordingId: row.audioRecordingId,
+    structuredPayload: row.structuredPayload ?? null,
+    toolCalls: row.toolCalls ?? null,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+export async function getOrCreatePrimaryConversation(
+  userId: string,
+  agentId: AgentId,
+  conversationId?: string
+): Promise<AgentConversation> {
+  const db = getDb();
+
+  if (conversationId) {
+    const [existing] = await db
+      .select()
+      .from(schema.agentConversations)
+      .where(
+        and(
+          eq(schema.agentConversations.id, conversationId),
+          eq(schema.agentConversations.userId, userId),
+          eq(schema.agentConversations.agentId, agentId)
+        )
+      )
+      .limit(1);
+
+    if (!existing) {
+      throw new NotFoundError("Conversation not found");
+    }
+    return serializeConversation(existing);
+  }
+
+  const [existing] = await db
+    .select()
+    .from(schema.agentConversations)
+    .where(
+      and(
+        eq(schema.agentConversations.userId, userId),
+        eq(schema.agentConversations.agentId, agentId)
+      )
+    )
+    .orderBy(desc(schema.agentConversations.updatedAt))
+    .limit(1);
+
+  if (existing) {
+    return serializeConversation(existing);
+  }
+
+  const meta = AGENT_METADATA[agentId];
+  const [created] = await db
+    .insert(schema.agentConversations)
+    .values({
+      userId,
+      agentId,
+      title: `${meta.displayName} — ${meta.roleBadge}`,
+      lastMessagePreview: meta.defaultGreeting,
+      lastMessageAt: new Date(),
+      unreadCount: 0,
+    })
+    .returning();
+
+  return serializeConversation(created);
+}
+
+export async function listAgentMessages(
+  userId: string,
+  agentId: AgentId,
+  conversationId?: string
+): Promise<{ conversation: AgentConversation; messages: AgentMessage[] }> {
+  const conversation = await getOrCreatePrimaryConversation(
+    userId,
+    agentId,
+    conversationId
+  );
+  const db = getDb();
+
+  // Clear unread counter when patient views thread
+  if (conversation.unreadCount > 0) {
+    await db
+      .update(schema.agentConversations)
+      .set({ unreadCount: 0 })
+      .where(eq(schema.agentConversations.id, conversation.id));
+    conversation.unreadCount = 0;
+  }
+
+  const rows = await db
+    .select()
+    .from(schema.agentMessages)
+    .where(
+      and(
+        eq(schema.agentMessages.conversationId, conversation.id),
+        eq(schema.agentMessages.userId, userId)
+      )
+    )
+    .orderBy(asc(schema.agentMessages.createdAt));
+
+  return {
+    conversation,
+    messages: rows.map(serializeAgentMessage),
+  };
+}
+
+export async function listAgentThreadSummaries(
+  userId: string
+): Promise<AgentThreadSummary[]> {
+  const db = getDb();
+  const [conversations, upcomingAppts, activeConsults, todayTasks] =
+    await Promise.all([
+      db
+        .select()
+        .from(schema.agentConversations)
+        .where(eq(schema.agentConversations.userId, userId))
+        .orderBy(desc(schema.agentConversations.updatedAt)),
+      db
+        .select()
+        .from(schema.appointments)
+        .where(
+          and(
+            eq(schema.appointments.userId, userId),
+            eq(schema.appointments.status, "upcoming")
+          )
+        )
+        .orderBy(asc(schema.appointments.scheduledAt))
+        .limit(1),
+      db
+        .select()
+        .from(schema.consultations)
+        .where(eq(schema.consultations.userId, userId))
+        .orderBy(desc(schema.consultations.recordedAt))
+        .limit(1),
+      db
+        .select()
+        .from(schema.routineTasks)
+        .where(
+          and(
+            eq(schema.routineTasks.userId, userId),
+            eq(schema.routineTasks.completed, false)
+          )
+        )
+        .orderBy(asc(schema.routineTasks.scheduledTime))
+        .limit(1),
+    ]);
+
+  const byAgent = new Map<AgentId, typeof schema.agentConversations.$inferSelect>();
+  for (const conv of conversations) {
+    if (!byAgent.has(conv.agentId)) {
+      byAgent.set(conv.agentId, conv);
+    }
+  }
+
+  const hints: Record<AgentId, string | null> = {
+    milo: upcomingAppts[0]
+      ? `Next visit: ${upcomingAppts[0].specialty} with ${upcomingAppts[0].doctorName}`
+      : "No upcoming appointments",
+    luna: activeConsults[0]
+      ? `${activeConsults[0].title} (${activeConsults[0].status})`
+      : "Ready to record your next visit",
+    nori: todayTasks[0]
+      ? `Next up: ${todayTasks[0].title} at ${todayTasks[0].scheduledLabel}`
+      : "All daily tasks completed",
+  };
+
+  const agents: AgentId[] = ["milo", "luna", "nori"];
+  return agents.map((agentId) => {
+    const conv = byAgent.get(agentId);
+    const meta = AGENT_METADATA[agentId];
+    return {
+      agentId,
+      displayName: meta.displayName,
+      roleBadge: meta.roleBadge,
+      conversationId: conv?.id ?? null,
+      lastMessagePreview: conv?.lastMessagePreview ?? meta.defaultGreeting,
+      lastMessageAt: conv?.lastMessageAt ? conv.lastMessageAt.toISOString() : null,
+      unreadCount: conv?.unreadCount ?? 0,
+      statusHint: hints[agentId],
+    };
+  });
+}
+
+export async function runAgentTurn(
+  userId: string,
+  agentId: AgentId,
+  input: SendAgentMessageInput
+): Promise<
+  | {
+      mode: "stream";
+      conversationId: string;
+      response: Response;
+    }
+  | {
+      mode: "json";
+      conversationId: string;
+      userMessage: AgentMessage;
+      assistantMessage: AgentMessage;
+      toolResults: unknown[];
+    }
+> {
+  const db = getDb();
+  const conversation = await getOrCreatePrimaryConversation(
+    userId,
+    agentId,
+    input.conversationId
+  );
+
+  // Validate AI provider before storing turn so failed configs do not pollute history
+  const model = getLanguageModel(agentId);
+  const patientContext = await buildAuthorizedPatientContext(userId, agentId);
+  const systemPrompt = buildAgentSystemPrompt(agentId, patientContext);
+  const tools = buildToolsForAgent(agentId, userId);
+
+  const historyRows = await db
+    .select()
+    .from(schema.agentMessages)
+    .where(
+      and(
+        eq(schema.agentMessages.conversationId, conversation.id),
+        eq(schema.agentMessages.userId, userId)
+      )
+    )
+    .orderBy(asc(schema.agentMessages.createdAt))
+    .limit(24);
+
+  const [savedUserRow] = await db
+    .insert(schema.agentMessages)
+    .values({
+      conversationId: conversation.id,
+      userId,
+      agentId,
+      role: "user",
+      content: input.content,
+      inputMode: input.inputMode,
+      audioRecordingId: input.audioRecordingId ?? null,
+    })
+    .returning();
+
+  const messagesForModel = [
+    ...historyRows
+      .filter((m) => m.role === "user" || m.role === "assistant")
+      .map((m) => ({
+        role: m.role as "user" | "assistant",
+        content: m.content,
+      })),
+    {
+      role: "user" as const,
+      content: input.content,
+    },
+  ];
+
+  if (input.stream) {
+    const result = streamText({
+      model,
+      system: systemPrompt,
+      messages: messagesForModel,
+      tools,
+      stopWhen: stepCountIs(5),
+      onFinish: async ({ text, steps }) => {
+        const cleanText = text.trim();
+        const recordedToolCalls = steps
+          .flatMap((s) => s.toolCalls ?? [])
+          .map((tc) => ({
+            toolName: tc.toolName,
+            toolCallId: tc.toolCallId,
+          }));
+
+        if (cleanText) {
+          await db.insert(schema.agentMessages).values({
+            conversationId: conversation.id,
+            userId,
+            agentId,
+            role: "assistant",
+            content: cleanText,
+            inputMode: "text",
+            toolCalls: recordedToolCalls.length ? recordedToolCalls : null,
+          });
+          await db
+            .update(schema.agentConversations)
+            .set({
+              lastMessagePreview: cleanText.slice(0, 140),
+              lastMessageAt: new Date(),
+              updatedAt: new Date(),
+            })
+            .where(eq(schema.agentConversations.id, conversation.id));
+        }
+      },
+    });
+
+    const streamResponse = result.toTextStreamResponse({
+      headers: {
+        "X-Conversation-Id": conversation.id,
+        "X-Agent-Id": agentId,
+      },
+    });
+
+    return {
+      mode: "stream",
+      conversationId: conversation.id,
+      response: streamResponse,
+    };
+  }
+
+  const generated = await generateText({
+    model,
+    system: systemPrompt,
+    messages: messagesForModel,
+    tools,
+    stopWhen: stepCountIs(5),
+  });
+
+  const recordedToolCalls = generated.steps
+    .flatMap((s) => s.toolCalls ?? [])
+    .map((tc) => ({
+      toolName: tc.toolName,
+      toolCallId: tc.toolCallId,
+    }));
+
+  const recordedToolResults = generated.steps.flatMap(
+    (s) => s.toolResults ?? []
+  );
+
+  const [savedAssistantRow] = await db
+    .insert(schema.agentMessages)
+    .values({
+      conversationId: conversation.id,
+      userId,
+      agentId,
+      role: "assistant",
+      content: generated.text.trim(),
+      inputMode: "text",
+      toolCalls: recordedToolCalls.length ? recordedToolCalls : null,
+    })
+    .returning();
+
+  await db
+    .update(schema.agentConversations)
+    .set({
+      lastMessagePreview: generated.text.trim().slice(0, 140),
+      lastMessageAt: new Date(),
+      updatedAt: new Date(),
+    })
+    .where(eq(schema.agentConversations.id, conversation.id));
+
+  return {
+    mode: "json",
+    conversationId: conversation.id,
+    userMessage: serializeAgentMessage(savedUserRow),
+    assistantMessage: serializeAgentMessage(savedAssistantRow),
+    toolResults: recordedToolResults,
+  };
+}
