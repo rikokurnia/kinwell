@@ -15,6 +15,7 @@ export default function Welcome(){
  const [step,move]=useState(0)
  const [name,setName]=useState(care.demo?'':care.person.preferredName)
  const [conditions,setConditions]=useState(care.demo?'':care.person.existingConditions.join(', '))
+ const [allergies,setAllergies]=useState(care.demo?'':care.allergies.join(', '))
  const [meds,setMeds]=useState('')
  const [prefs,setPrefs]=useState(care.person.healthPreferences)
  const split=(text:string)=>text.split(/[,\n]/).map(s=>s.trim()).filter(Boolean)
@@ -25,9 +26,10 @@ export default function Welcome(){
  if(step<2){move(step+1);return}
  const preferredName=name.trim()
  const medicines=split(meds)
- const body={preferredName,fullName:preferredName,timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,existingConditions:split(conditions),medications:medicines.map(name=>({name})),healthPreferences:prefs}
+ const allergyList=split(allergies)
+ const body={preferredName,fullName:preferredName,timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,existingConditions:split(conditions),allergies:allergyList.map(allergen=>({allergen})),medications:medicines.map(name=>({name})),healthPreferences:prefs}
  const saved=await change('profile/onboarding',body,c=>{
- c.person={preferredName,existingConditions:body.existingConditions,healthPreferences:prefs,onboardingCompleted:true};c.medicines=medicines
+ c.person={preferredName,existingConditions:body.existingConditions,healthPreferences:prefs,onboardingCompleted:true};c.medicines=medicines;c.allergies=allergyList
  c.threads.nori=[{role:'assistant',content:'How did you sleep, '+preferredName+'?'}]
  },'POST','Welcome, '+preferredName+'!')
  if(saved)router.push('/dashboard')
@@ -36,6 +38,7 @@ export default function Welcome(){
  {step===0?<><Cat id="trio" size={410}/><h1>Meet your care companions</h1><p>Milo, Luna and Nori are here for you.</p>
  <label>What should we call you?<span className="row"><input autoComplete="given-name" required  maxLength={60} value={name} onChange={e=>setName(e.target.value)} placeholder="Your name"/><Dictate onText={setName}/></span></label></>:step===1?<><Cat id="luna" size={144}/><h1>Tell Luna about your health</h1><p>Milo helps plan appointments. Luna keeps track of visit notes and medicines.</p>
  <label>Health conditions<textarea value={conditions} onChange={e=>setConditions(e.target.value)} placeholder="Optional, separated by commas"/></label>
+ <label>Allergies<input value={allergies} onChange={e=>setAllergies(e.target.value)} placeholder="Optional, separated by commas"/></label>
  {care.medicines.length>0&&!care.demo&&<p>On file · {care.medicines.join(', ')}</p>}
  <label>Medicines to add<textarea value={meds} onChange={e=>setMeds(e.target.value)} placeholder="Optional, one per line"/></label></>:<>
  <Cat id="nori" size={144}/><h1>Your daily routine</h1><p>Nori will help with your daily check-ins.</p>

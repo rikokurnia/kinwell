@@ -1,4 +1,4 @@
-import type {AgentId, Appointment, Consultation, DailyCheckIn, HealthChartsResponse, MedicationReview, RoutineTask, AgentMessage, PatientProfile, DoctorQuestion, PrepTask,TranscriptSegment} from '@/contracts'
+import type {AgentId, Appointment, CarePlan, Consultation, DailyCheckIn, HealthChartsResponse, MedicationReview, RoutineTask, AgentMessage, PatientProfile, DoctorQuestion, PrepTask,TranscriptSegment} from '@/contracts'
 
 export const companions = {
  milo:{name:'Milo',role:'Visit planner',badge:'Appointments'},
@@ -9,20 +9,25 @@ export const agents=Object.keys(companions) as AgentId[]
 export type Task=Pick<RoutineTask,'id'|'title'|'completed'|'scheduledLabel'|'category'>
 export type Visit=Pick<Appointment,'id'|'specialty'|'scheduledAt'|'doctorName'|'location'> & {
  prepTasks?:Pick<PrepTask,'id'|'title'|'completed'>[]
- doctorQuestions?:Pick<DoctorQuestion,'id'|'question'|'asked'>[]
+ doctorQuestions?:(Pick<DoctorQuestion,'id'|'question'|'asked'>&{rationale?:string|null;sourceAgentId?:AgentId|null})[]
 }
 export type Review=Pick<MedicationReview,'id'|'extractedMedicationName'|'extractedDosage'|'safetyDisclaimer'|'potentialConcerns'|'checklist'|'openFdaReferences'|'uncertaintyStatement'>
 export type Session=Pick<Consultation,'id'|'title'|'doctorName'|'recordedAt'|'status'|'durationSeconds'|'playbackUrl'|'summary'|'highlights'|'isActiveCarePlanSource'> & {
+ actionItems?:Consultation['actionItems']
  medicationReviews?:Review[]
  transcriptSegments?:Pick<TranscriptSegment,'speaker'|'text'|'startSeconds'>[]
 }
 export type Chat=Pick<AgentMessage,'role'|'content'>&{createdAt?:string;chart?:boolean}
 export type Care={
  demo:boolean
+ syncUpdatedAt?:string
  person:Pick<PatientProfile,'preferredName'|'existingConditions'|'onboardingCompleted'|'healthPreferences'>
  medicines:string[]
+ allergies:string[]
  visits:Visit[]
+ pastVisits:Visit[]
  sessions:Session[]
+ activeCarePlan:Pick<CarePlan,'id'|'consultationId'|'title'|'summary'>|null
  tasks:Task[]
  checks:Pick<DailyCheckIn,'id'|'createdAt'|'mood'|'summary'|'notes'>[]
  charts:HealthChartsResponse

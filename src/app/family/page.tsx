@@ -1,7 +1,7 @@
 'use client'
 import {useState} from 'react'
 import {useQuery} from '@tanstack/react-query'
-import {CheckCircle2,Circle,LockKeyhole} from 'lucide-react'
+import {CheckCircle2,Circle,LockKeyhole,LogOut,Send} from 'lucide-react'
 import type {FamilyDashboardResponse,FamilyPatientSummary} from '@/contracts'
 import {api,ApiError} from '@/lib/api-client/client'
 import {familySample} from '@/lib/api-client/family-sample'
@@ -9,7 +9,40 @@ import {shortDate,time,when} from '@/lib/api-client/models'
 import {Brand,IconArt} from '@/components/companions'
 import {Button} from '@/components/ui/button'
 
-function Summary({patient:p}:{patient:FamilyPatientSummary}){
+function SummaryQA({patient:p,demo}:{patient:FamilyPatientSummary;demo:boolean}){
+ const [question,setQuestion]=useState('')
+ const [answer,setAnswer]=useState('')
+ const [sources,setSources]=useState<string[]>([])
+ const [busy,setBusy]=useState(false)
+ const [error,setError]=useState('')
+ async function ask(e:React.FormEvent){
+  e.preventDefault()
+  const q=question.trim()
+  if(!q||busy)return
+  setBusy(true);setError('')
+  try{
+   if(demo){
+    const parts:string[]=[]
+    if(p.overview)parts.push(`${p.overview.dailyTasksCompleted} of ${p.overview.dailyTasksTotal} daily tasks done.`)
+    if(p.vitals?.latestBloodPressure)parts.push(`Latest blood pressure: ${p.vitals.latestBloodPressure.systolic}/${p.vitals.latestBloodPressure.diastolic} mmHg.`)
+    if(p.appointments?.nextAppointment)parts.push(`Next visit: ${p.appointments.nextAppointment.specialty} (${when(p.appointments.nextAppointment.scheduledAt)}).`)
+    setAnswer(parts.join(' ')||'Only approved shared summary items are visible here.')
+    setSources(p.visibleSections)
+   }else{
+    const res=await api<{answer:string;sources?:string[]}>('family/summary-qa',{membershipId:p.membershipId,question:q})
+    setAnswer(res.answer);setSources(res.sources||[])
+   }
+  }catch(err){setError(err instanceof Error?err.message:'Could not answer right now.')}
+  finally{setBusy(false)}
+ }
+ return <div className="panel family-qa stack"><h3>Ask about {p.patientDisplayName}’s shared summary</h3>
+ <p>Answers are strictly limited to approved read-only care summaries. Private chats and audio are never shared.</p>
+ <form className="row" onSubmit={ask}><input value={question} onChange={e=>setQuestion(e.target.value)} maxLength={500} placeholder={`Ask about ${p.patientDisplayName}’s routine, vitals or next visit…`} aria-label="Ask about shared summary"/><Button disabled={busy||!question.trim()} size="icon" aria-label="Ask"><Send size={20}/></Button></form>
+ {error&&<p role="alert">{error}</p>}
+ {answer&&<div className="surface stack"><p>{answer}</p>{sources.length>0&&<small>Based on shared sections: {sources.map(s=>s.replaceAll('_',' ')).join(', ')}</small>}</div>}
+ </div>
+}
+function Summary({patient:p,demo}:{patient:FamilyPatientSummary;demo:boolean}){
  const visit=p.appointments?.nextAppointment,last=p.visitSummaries?.latestVisit,v=p.vitals,bp=v?.latestBloodPressure
  const shared=p.visibleSections
  return <section className="stack"><h2>{p.patientDisplayName}’s care</h2><p>Updated {shortDate(p.lastUpdatedAt)} at {time(p.lastUpdatedAt)}</p>
@@ -20,7 +53,9 @@ function Summary({patient:p}:{patient:FamilyPatientSummary}){
  {shared.includes('appointments')&&<div className="panel milo"><h3 className="row"><IconArt id="calendar" size={40}/>Next appointment</h3>{visit?<><strong>{visit.specialty}</strong><p>{when(visit.scheduledAt)}</p><p>{visit.doctorName}</p></>:'No upcoming visit.'}</div>}
  {shared.includes('visit_summaries')&&<div className="panel luna"><h3>Last visit</h3>{last?<><strong>{last.title}</strong><p>{shortDate(last.recordedAt)}</p><p>{last.summary}</p></>:'No visit summary.'}</div>}
  {shared.includes('medications')&&<div className="panel"><h3 className="row"><IconArt id="capsule" size={40}/>Medicines</h3>{p.medications?.length?p.medications.map(m=><p key={m.id}>{m.name} {m.dosage} {m.frequency} · {m.status}</p>):'No shared medicines.'}</div>}
- </div></section>
+ </div>
+ <SummaryQA key={p.membershipId} patient={p} demo={demo}/>
+ </section>
 }
 export default function Family(){
  const [chosen,choose]=useState('')
@@ -30,10 +65,10 @@ export default function Family(){
  },retry:false,refetchInterval:q=>q.state.data?.pollingIntervalMs||false})
  const patients=query.data?.patients||[]
  const person=patients.find(p=>p.membershipId===chosen)||patients[0]
- return <><header className="row spread"><Brand/><span className="badge row"><LockKeyhole size={18}/>Read only</span></header>
+ return <><header className="row spread"><Brand/><div className="row"><span className="badge row"><LockKeyhole size={18}/>Read only</span>{query.data&&!query.data.demo&&<Button variant="outline" size="sm" onClick={async()=>{await api('family/session/logout',{}).catch(()=>{});sessionStorage.removeItem('kinwell-family');location.reload()}}><LogOut size={16}/>Leave</Button>}</div></header>
  <h1>Family dashboard</h1>
  {query.isLoading?<p>Loading shared care…</p>:query.isError?<div className="surface stack"><p>Shared care is unavailable. The link may have expired.</p><Button onClick={()=>query.refetch()}>Try again</Button></div>:<>
  {query.data?.demo&&<p>Sample family · Open a shared link to connect a family member.</p>}
  <div className="row flex-wrap">{patients.map(p=><Button key={p.membershipId} aria-pressed={p===person} variant={p===person?'default':'outline'} onClick={()=>choose(p.membershipId)}>{p.patientDisplayName}</Button>)}</div>
- {person?<Summary patient={person}/>:<p>No connected family members. Open an active invite to view shared care.</p>}</>}</>
+ {person?<Summary patient={person} demo={!!query.data?.demo}/>:<p>No connected family members. Open an active invite to view shared care.</p>}</>}</>
 }

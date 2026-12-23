@@ -2,6 +2,7 @@
 import { createContext,useContext,useState,useEffect,useRef } from "react"
 import {useQuery,useQueryClient} from "@tanstack/react-query"
 import {api,loadCare} from "@/lib/api-client/client"
+import type {SyncStatus} from "@/contracts"
 import type {Care} from "@/lib/api-client/models"
 import {Button} from '@/components/ui/button'
 import {Effect,Cat} from "@/components/companions"
@@ -11,7 +12,15 @@ const CareContext=createContext<{care:Care;change:Change;notify:(msg:string)=>vo
 export function useCare(){const value=useContext(CareContext);if(!value)throw Error('Missing care provider');return value}
 export function CareProvider({children}:{children:React.ReactNode}){
  const client=useQueryClient()
- const query=useQuery({queryKey:['care'],queryFn:loadCare,retry:false,staleTime:Infinity,refetchInterval:q=>q.state.data?.demo?false:60000})
+ const query=useQuery({queryKey:['care'],queryFn:loadCare,retry:false,staleTime:Infinity})
+ const sync=useQuery({queryKey:['care-sync'],queryFn:()=>api<SyncStatus>('overview/sync'),enabled:!!query.data&&!query.data.demo,refetchInterval:q=>q.state.data?.pollingIntervalMs??15000,refetchIntervalInBackground:false,retry:false})
+ const lastSync=useRef<string|undefined>(undefined)
+ useEffect(()=>{
+  const next=sync.data?.updatedAt
+  if(!next||!query.data||query.data.demo)return
+  if(!lastSync.current){lastSync.current=query.data.syncUpdatedAt||next;return}
+  if(next!==lastSync.current){lastSync.current=next;client.invalidateQueries({queryKey:['care']})}
+ },[sync.data?.updatedAt,query.data,client])
  const [busy,setBusy]=useState(false)
  const lock=useRef(false)
  const [notice,notify]=useState('')

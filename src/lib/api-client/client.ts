@@ -1,4 +1,4 @@
-import type {AgentMessage, DashboardOverview,FullProfileBundle,LunaDashboard,MiloDashboard,NoriDashboard} from '@/contracts'
+import type {AgentId,AgentMessage, DashboardOverview,FullProfileBundle,LunaDashboard,MiloDashboard,NoriDashboard} from '@/contracts'
 import type { Care } from './models'
 import {sampleCare} from './sample'
 
@@ -16,6 +16,12 @@ async function messages(id:string){
  const data=await api<AgentMessage[]>('agents/'+id+'/messages')
  return data.filter(m=>m.role==='assistant'||m.role==='user').sort((a,b)=>a.createdAt.localeCompare(b.createdAt))
 }
+export async function synthesizeVoice(text:string,agentId:AgentId,speed=0.95):Promise<string|null>{
+ const res=await fetch('/api/voice/synthesize',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:text.slice(0,2000),agentId,speed})})
+ if(!res.ok)return null
+ const blob=await res.blob()
+ return blob.size?URL.createObjectURL(blob):null
+}
 export async function loadCare():Promise<Care>{
  let overview:DashboardOverview
  try{overview=await api<DashboardOverview>('overview')}catch(e){
@@ -24,6 +30,6 @@ export async function loadCare():Promise<Care>{
  }
  const [profile,milo,luna,nori,m,l,n]=await Promise.all([api<FullProfileBundle>('profile'),api<MiloDashboard>('milo/dashboard'),api<LunaDashboard>('luna/dashboard'),api<NoriDashboard>('nori/dashboard?range=30d'),messages('milo'),messages('luna'),messages('nori')])
  const active=luna.activeConsultation
- return {demo:false,person:{...profile.profile,preferredName:overview.patient.preferredName},medicines:profile.medications.filter(m=>m.status==='active').map(m=>m.name),
- visits:milo.upcomingAppointments,sessions:active?[active,...luna.consultations.filter(s=>s.id!==active.id)]:luna.consultations,tasks:nori.routineTasks,checks:nori.recentCheckIns,charts:nori.charts,threads:{milo:m,luna:l,nori:n}}
+ return {demo:false,syncUpdatedAt:overview.sync.updatedAt,person:{...profile.profile,preferredName:overview.patient.preferredName},medicines:profile.medications.filter(m=>m.status==='active').map(m=>m.name),allergies:profile.allergies.map(a=>a.allergen),
+ visits:milo.upcomingAppointments,pastVisits:milo.pastAppointments,sessions:active?[active,...luna.consultations.filter(s=>s.id!==active.id)]:luna.consultations,activeCarePlan:luna.activeCarePlan,tasks:nori.routineTasks,checks:nori.recentCheckIns,charts:nori.charts,threads:{milo:m,luna:l,nori:n}}
 }

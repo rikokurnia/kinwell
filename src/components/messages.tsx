@@ -3,6 +3,7 @@ import {ChevronLeft,Mic,Send,X,Volume2} from 'lucide-react'
 import {motion} from 'motion/react'
 import type {AgentId} from '@/contracts'
 import {agents,companions,time,type Chat} from '@/lib/api-client/models'
+import {synthesizeVoice} from '@/lib/api-client/client'
 import {sampleReply} from '@/lib/api-client/sample'
 import {useCare} from '@/hooks/use-care'
 import {useDictation} from '@/hooks/use-voice'
@@ -37,14 +38,26 @@ export function Messages({id,choose,close,voice}:Props){
  const thread=care.threads[id],name=companions[id].name
  useEffect(()=>{const pane=end.current;if(pane)pane.scrollTop=pane.scrollHeight},[thread,pending,thinking,rec.listening])
  const sleep=care.charts.sleep.points.slice(-7)
- function read(text:string){
- if(!window.speechSynthesis)return notify('Read aloud is unavailable on this device.')
- window.speechSynthesis.cancel();const speech=new SpeechSynthesisUtterance(text);speech.lang='en-US';speech.rate=care.person.healthPreferences.voiceSpeed;window.speechSynthesis.speak(speech)
+ const player=useRef<HTMLAudioElement|null>(null)
+ const audioUrl=useRef<string|null>(null)
+ function stopSpeech(){
+  player.current?.pause();player.current=null
+  if(audioUrl.current){URL.revokeObjectURL(audioUrl.current);audioUrl.current=null}
+  window.speechSynthesis?.cancel()
  }
- useEffect(()=>()=>window.speechSynthesis?.cancel(),[])
+ async function read(text:string){
+  stopSpeech()
+  if(!care.demo){
+   const url=await synthesizeVoice(text,id,care.person.healthPreferences.voiceSpeed).catch(()=>null)
+   if(url){audioUrl.current=url;const audio=new Audio(url);player.current=audio;audio.play().catch(()=>notify('Audio playback blocked.'));return}
+  }
+  if(!window.speechSynthesis)return notify('Read aloud is unavailable on this device.')
+  const speech=new SpeechSynthesisUtterance(text);speech.lang='en-US';speech.rate=care.person.healthPreferences.voiceSpeed;window.speechSynthesis.speak(speech)
+ }
+ useEffect(()=>stopSpeech,[])
  function bubble(m:Chat,i:number){
  const mine=m.role==='user'
- return <motion.div key={i} initial={{opacity:0,y:5}} animate={{opacity:1,y:0}} className={'message '+(mine?'mine':'')}><div className="row">{!mine&&<Cat id={id} size={46}/>}<div className="bubble">{m.content}</div></div>
+ return <motion.div key={i} initial={{opacity:0,y:5}} animate={{opacity:1,y:0}} className={'message '+(mine?'mine':'')}><div className="row">{!mine&&<Cat id={id} size={46} animated={false}/>}<div className="bubble">{m.content}</div></div>
  {m.chart&&sleep.length>0&&<div className="sleep chat-chart"><b className="row">Sleep this week</b><Bars values={sleep.map(s=>s.minutes)} labels={sleep.map(s=>new Date(s.date+'T12:00').toLocaleDateString('en-US',{weekday:'narrow'}))}/></div>}</motion.div>
  }
  return <aside className="chat panel"><header className="row spread"><h2>Messages</h2>{care.demo&&<span className="demo-tag mobile-only">Demo</span>}<Button variant="ghost" size="icon" aria-label="Close messages" onClick={close}><X className="desktop-only"/><ChevronLeft className="mobile-only"/></Button></header>
