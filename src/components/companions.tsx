@@ -24,7 +24,7 @@ export function Tasks({title,items,toggle,mode='linear'}:{title:string;items:Ite
  const {busy}=useCare()
  const done=count(items)
  const pct=(100*done/(items.length||1))+'%'
- return <div className={'tasks '+mode}><div className="row spread"><h3>{title}</h3>
+ return <div className={'tasks mode-'+mode}><div className="row spread"><h3>{title}</h3>
  {mode==='steps'?<IconArt id="capsule" size={66}/>:<div className="row progress"><span style={mode==='ring'?{background:'conic-gradient(#ff8208 '+pct+',#dce0e6 0)'}:{}}>{mode==='linear'&&<motion.i animate={{width:pct}}/>}</span>{done}/{items.length}</div>}</div>
  {mode==='steps'&&<div className="row progress">{items.map(t=><span key={t.id} className={t.completed?'filled':''}/>)}{done}/{items.length}</div>}
  <div className="checks">{items.map(t=><label key={t.id} className="row"><input type="checkbox" checked={t.completed} disabled={busy} onChange={()=>toggle(t)}/><span className="box">{t.completed&&<Check/>}</span><span className="grow">{t.title}</span>{t.scheduledLabel&&<span>{t.scheduledLabel}</span>}</label>)}</div>

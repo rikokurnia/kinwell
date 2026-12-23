@@ -12,7 +12,7 @@ export function Gauge({done,total}:{done:number;total:number}){
  return <div className="gauge">
  <svg viewBox="0 0 268 112" aria-hidden><defs><linearGradient id={id} x1="0" y1="1" x2="1" y2="0"><stop stopColor="#39abff"/><stop offset=".45" stopColor="#25d9fc"/><stop offset=".86" stopColor="#57f2b6"/></linearGradient></defs>
  <path d="M12 101 C48 -19 220 -19 256 101" stroke="#e3e5e9" strokeWidth={18} strokeLinecap="round" fill="none"/>
- {!!done&&<motion.path d="M12 101 C48 -19 220 -19 256 101" initial={{pathLength:0}} animate={{pathLength:done/(total||1)}} transition={{duration:.9,ease:'easeOut'}} stroke={'url(#'+id+')'} strokeWidth={18} strokeLinecap="round" fill="none"/>}</svg>
+ {!!done&&<motion.path d="M12 101 C48 -19 220 -19 256 101" pathLength={100} strokeDasharray="100 101" initial={{strokeDashoffset:100}} animate={{strokeDashoffset:100-100*done/(total||1)}} transition={{duration:.9,ease:'easeOut'}} stroke={'url(#'+id+')'} strokeWidth={18} strokeLinecap="round" fill="none"/>}</svg>
  <div><strong>{done} of {total}</strong><span className="desktop-only">Daily tasks</span><span className="mobile-only">tasks done</span></div></div>
 }
 export function Bars({values,labels}:{values:number[];labels?:string[]}){
@@ -37,7 +37,7 @@ export function Pressure({bp,range,setRange}:{bp:HealthChartsResponse['bloodPres
  return <div className="surface pressure"><div className="row spread"><h3 className="row"><Heart color="#00be74"/>Blood pressure</h3><b>{bp.latest?bp.latest.systolic+'/'+bp.latest.diastolic:'—'}<small>mmHg</small></b><select aria-label="Blood pressure range" value={range} onChange={e=>setRange(+e.target.value)}>{[7,14,30].map(n=><option key={n} value={n}>{n} days</option>)}</select></div>
  {points.length?<><div className="bpchart"><ResponsiveContainer width="100%" height="100%" minWidth={1}><AreaChart data={points} margin={{left:-28,right:12,top:8,bottom:0}}>
  <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#57a8ff" stopOpacity=".55"/><stop offset="1" stopColor="#b2dfff" stopOpacity=".05"/></linearGradient></defs><CartesianGrid vertical={false} stroke="#cad9f4" strokeDasharray="3 3"/>
- <XAxis dataKey="date" tickFormatter={x=>String(Number(x.slice(-2)))} axisLine={false} tickLine={false} minTickGap={8} height={23}/><YAxis domain={['dataMin - 10','dataMax + 10']} tickCount={7} axisLine={false} tickLine={false}/><Tooltip contentStyle={{borderRadius:14}}/>
+ <XAxis dataKey="date" tickFormatter={x=>String(Number(x.slice(-2)))} axisLine={false} tickLine={false} minTickGap={8} height={23}/><YAxis domain={[(n:number)=>Math.floor((n-4)/10)*10,(n:number)=>Math.ceil((n+4)/10)*10]} tickCount={7} interval={0} axisLine={false} tickLine={false}/><Tooltip contentStyle={{borderRadius:14}}/>
  {['systolic','diastolic'].map((k,i)=><Area key={k} type="monotone" dataKey={k} name={i?'Diastolic':'Systolic'} stroke={i?'#00ce78':'#124bff'} strokeWidth={3} dot={range===7?{fill:'white',r:4,strokeWidth:2}:false} fill={i?'transparent':'url(#'+id+')'} fillOpacity={1} animationDuration={650}/>)}</AreaChart></ResponsiveContainer></div><div className="legend row"><i/>Systolic<i/>Diastolic</div></>:<p>No readings yet. Add one at check-in.</p>}</div>
 }
 export function SleepStrip({charts}:{charts:HealthChartsResponse}){return <div className="surface row sleep strip"><IconArt id="moon" size={40}/><h3>Sleep</h3><b>{charts.sleep.latestFormatted||'—'}</b><Bars values={charts.sleep.points.slice(-7).map(p=>p.minutes)}/></div>}

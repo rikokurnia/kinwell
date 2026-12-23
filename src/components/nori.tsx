@@ -29,7 +29,7 @@ function CheckIn({close}:{close:()=>void}){
  const body:CreateDailyCheckInInput={mood,slot:'ad_hoc',inputMode:voice.clip?'voice':'text',audioRecordingId:audio?.audioRecordingId,notes:[audio?.text,notes].filter(Boolean).join(' ').slice(0,2000),symptoms:[],measurements:{systolic,diastolic,heartRate,steps,sleepMinutes}}
  const saved=await change('nori/check-ins',body,c=>{
  const now=new Date().toISOString()
- c.checks.unshift({id:uid(),createdAt:now,mood,notes,summary:notes||(voice.clip?'Voice check-in':'')})
+ c.checks.unshift({id:uid(),createdAt:now,mood:mood??null,notes,summary:notes||(voice.clip?'Voice check-in':'')})
  const {bloodPressure:bp,heartRate:hr,steps:st,sleep}=c.charts
  if(systolic&&diastolic){bp.latest={systolic,diastolic,measuredAt:now};Object.assign(bp.points.at(-1)!,{systolic,diastolic})}
  if(heartRate)hr.latest=hr.points.at(-1)!.value=heartRate

@@ -20,6 +20,7 @@
 .team-row.panel{text-align:left;border-radius:1em;padding:.18em .64em;font-size:.97em;gap:.65em;min-height:4.12em;line-height:1.2}
 .team-row .cat{width:4.22em!important;margin-block:-.2em}
 .team-row h3{font-size:1.35em}
+@media(min-height:800px){.workspace{padding-top:1.55em}.team-title{margin-top:.75em}.team-row.panel{min-height:4.65em}.team-row .cat{width:4.75em!important}.thread{min-height:7.4em}.inbox h1{margin-bottom:.64em}.metrics.panel{padding-top:.9em;padding-bottom:1.3em}}
 .tabs.panel{position:fixed;left:50%;translate:-50%;bottom:calc(.78em + env(safe-area-inset-bottom));width:min(calc(100% - 2.4em),610px);display:grid;grid-template-columns:1fr 1fr;background:#fffffff5;border-radius:3em;box-shadow:0 4px 22px #26335f25;backdrop-filter:blur(12px);padding:.48em;z-index:15}
 .tabs button{display:flex;align-items:center;flex-direction:column;color:#495770;font-weight:620;font-size:.96em;gap:.1em}
 .tabs button[aria-pressed=true]{color:var(--blue);font-weight:735}
