@@ -1,3 +1,4 @@
+import dynamic from 'next/dynamic'
 import {useState} from 'react'
 import {ArrowRight,Mic,Plus} from 'lucide-react'
 import {useCare} from '@/hooks/use-care'
@@ -6,8 +7,9 @@ import {dateKey,day,shortDate,sleepTime,time,uid} from '@/lib/api-client/models'
 import type {CreateDailyCheckInInput} from '@/contracts'
 import {Modal,Tasks} from './companions'
 import {Button} from './ui/button'
-import {Pressure,SleepStrip} from './metrics'
+import {SleepStrip} from './metrics'
 import {Recorder} from './voice'
+const Pressure=dynamic(()=>import('./pressure-chart'),{ssr:false,loading:()=><div className="surface pressure"><p>Loading blood pressure chart…</p></div>})
 
 function CheckIn({close}:{close:()=>void}){
  const {care,change}=useCare()

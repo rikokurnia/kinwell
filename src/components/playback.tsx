@@ -1,8 +1,9 @@
+'use client'
 import {useRef,useState,useEffect} from 'react'
 import {useWavesurfer} from '@wavesurfer/react'
 import {Play,Pause} from 'lucide-react'
 import {elapsed,shortDate,type Session} from '@/lib/api-client/models'
-export function Playback({session:s,full=false}:{session:Session;full?:boolean}){
+export default function Playback({session:s,full=false}:{session:Session;full?:boolean}){
  const ref=useRef<HTMLDivElement>(null)
  const [error,setError]=useState(false)
  const {wavesurfer,isReady,isPlaying,currentTime}=useWavesurfer({container:ref,url:s.playbackUrl||undefined,height:44,barWidth:4,barRadius:5,barGap:3,barMinHeight:4,waveColor:'#aa7bff',progressColor:'#6922ed',cursorWidth:0,normalize:true,dragToSeek:true})
