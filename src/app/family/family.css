@@ -1,0 +1,11 @@
+.family{max-width:1160px;padding:clamp(16px,4vw,56px);margin:auto}
+.family>header{margin-bottom:2em}
+.family>.row{margin-block:1em}
+.family>header .badge{display:flex;gap:.45em}
+.family h1{margin-bottom:.3em}
+.family .summaries{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:1em}
+.summaries .panel{padding:1.3em;background:linear-gradient(148deg,var(--tint,#fff),white)}
+.summaries h3{margin-bottom:.7em}
+.summaries strong{font-size:1.2em}
+.summaries p{margin:.42em 0}
+@media(max-width:450px){.family .brand{font-size:1.65em}.family>header{font-size:.94em}.family h1{font-size:1.68em}}
