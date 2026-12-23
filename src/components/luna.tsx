@@ -1,3 +1,5 @@
+import {useQuery} from '@tanstack/react-query'
+import {api} from '@/lib/api-client/client'
 import {useState} from 'react'
 import {ChevronLeft,ChevronRight,FileText,Plus,TriangleAlert} from 'lucide-react'
 import {useCare} from '@/hooks/use-care'
@@ -23,7 +25,11 @@ export function Luna({open,full=false}:{open:()=>void;full?:boolean}){
  const {care:{sessions,demo}}=useCare()
  const [selected,select]=useState('')
  const [create,setCreate]=useState(false)
- const s=sessions.find(item=>item.id===selected)
+ const row=sessions.find(item=>item.id===selected)
+ const details=useQuery({queryKey:['care','visit',selected],enabled:!!row&&!demo,queryFn:()=>api<Session>('luna/consultations/'+selected),retry:1})
+ const s=demo?row:details.data
+ if(row&&!demo&&details.isPending)return <p className="surface">Loading visit…</p>
+ if(row&&!demo&&details.isError)return <div className="surface stack"><p>Unable to load this visit.</p><Button onClick={()=>details.refetch()}>Retry</Button><Button variant="outline" onClick={()=>select('')}>Consultation history</Button></div>
  const last=sessions[0]
  const newButton=<Button onClick={()=>setCreate(true)}><Plus/>Start New Consultation</Button>
  if(!full)return <><div className="surface grow stack">{last?<><Playback session={last} key={last.id}/>{last.medicationReviews?.[0]?<Medicine review={last.medicationReviews[0]}/>:<p>{last.summary}</p>}</>:<p>No visits yet. Record a consultation or add notes.</p>}</div>
@@ -33,9 +39,9 @@ export function Luna({open,full=false}:{open:()=>void;full?:boolean}){
  <details><summary>Source references</summary><p>{s.title} · {shortDate(s.recordedAt)}</p>{s.highlights.map((h,i)=><p key={i}>{h.timestampLabel} · {h.title}</p>)}{demo&&<small>Illustrative demo with simulated visit notes.</small>}</details></div>
  {s.medicationReviews?.length?s.medicationReviews.map(r=><div key={r.id} className="surface"><Medicine review={r} full/></div>):<div className="surface"><h3>Medicine review</h3><p>No medication review is available for this visit.</p></div>}</div></>
  function record(v:Session){
- const active=v.isActiveCarePlanSource||v.status==='active'
- return <button key={v.id} className={'surface record '+(active?'current':'')} onClick={()=>select(v.id)}>
- <span className="row spread"><b className="badge">{active?'Active consultation':v.status==='archived'?'Past visit':v.status}</b>{shortDate(v.recordedAt)} · {elapsed(v.durationSeconds)}</span>
+ const active=v.id===last?.id&&(v.isActiveCarePlanSource||v.status==='active')
+ return <button key={v.id} className={'surface record '+(active?'current':'')} onClick={()=>{select(v.id);window.scrollTo(0,0)}}>
+ <span className="row spread"><b className="badge">{active?'Active consultation':v.status==='archived'||v.status==='active'?'Past visit':v.status}</b>{shortDate(v.recordedAt)} · {elapsed(v.durationSeconds)}</span>
  <span className="row spread"><strong>{v.title}</strong><ChevronRight/></span><span className="line-clamp-3">{v.summary||'Summary pending'}</span></button>
  }
  return <div className="col-span-full stack"><div className="row spread flex-wrap"><h2>Consultation history</h2>{newButton}</div>

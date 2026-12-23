@@ -60,7 +60,7 @@ export function Account(){
  const [view,set]=useState('')
  const profile=care.person
  const alice=care.demo&&profile.preferredName==='Alice'
- return <Modal title={view||'Your profile'} onOpenChange={v=>{if(!v)set('')}} trigger={<button aria-label="Your profile" className="profile row"><span className={'avatar '+(alice?'alice':'')}>{!alice&&profile.preferredName[0]}</span><span className="desktop-only truncate">{profile.preferredName}’s care</span><ChevronDown className="desktop-only"/></button>}>
+ return <Modal title={view||'Your profile'} onOpenChange={v=>{if(!v)set('')}} trigger={<button aria-label="Your profile" className="profile row"><span className={'avatar '+(alice?'alice':'')}>{!alice&&profile.preferredName[0]}</span><span className="desktop-only truncate">{profile.preferredName}’s care</span>{care.demo&&<span className="demo-tag">Demo</span>}<ChevronDown className="desktop-only"/></button>}>
  {view==='Sign in'?<Login/>:view==='Share with family'?<Share/>:<div className="stack">
  <h3>{profile.preferredName}</h3>{care.demo&&<p>Demo mode · Changes last until you refresh. Use sample details only.</p>}
  <Button asChild variant="outline"><Link href="/onboarding">Set up your care</Link></Button>

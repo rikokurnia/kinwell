@@ -18,11 +18,12 @@ function Calendar({visit,pick,full,add}:{visit?:Visit;pick:(id:string)=>void;ful
  return <div className="surface calendar">{full&&<div className="row spread"><Button variant="ghost" size="icon" aria-label="Previous month" onClick={()=>move(-1)}><ChevronLeft/></Button><b>{base.toLocaleDateString('en-US',{month:'long',year:'numeric'})}</b><Button variant="ghost" size="icon" aria-label="Next month" onClick={()=>move(1)}><ChevronRight/></Button></div>}
  <div className="week">{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=><small key={d}>{d}</small>)}
  {days.map(d=>{const key=dateKey(d),v=care.visits.find(a=>dateKey(new Date(a.scheduledAt))===key)
- return <button key={key} aria-label={d.toDateString()+(v?' '+v.specialty:'')} aria-pressed={key===selected} className={(v?'has-visit ':'')+(full&&d.getMonth()!==month.getMonth()?'outside':'')} onClick={()=>{select(key);if(v)pick(v.id);else add(key)}}>{d.getDate()}</button>})}</div></div>
+ return <button key={key} aria-label={d.toDateString()+(v?' '+v.specialty:'')} aria-pressed={key===selected} className={(v?'has-visit ':'')+(full&&d.getMonth()!==month.getMonth()?'outside':'')} disabled={!v&&key<dateKey(day())} onClick={()=>{if(v){select(key);pick(v.id)}else add(key)}}>{d.getDate()}</button>})}</div></div>
 }
 export function Milo({full=false,open}:{full?:boolean;open:()=>void}){
  const {care,change,busy}=useCare()
  const [id,pick]=useState('')
+ const [month,expand]=useState(false)
  const [form,setForm]=useState('')
  const [date,setDate]=useState('')
  const visit=care.visits.find(v=>v.id===id)||care.visits[0]
@@ -34,8 +35,9 @@ export function Milo({full=false,open}:{full?:boolean;open:()=>void}){
  return <>
  <div className="stack">
  {visit?<button className="surface visit row" onClick={open}><IconArt id="calendar" size={102}/><div><h3>{visit.specialty}</h3><b>{when(visit.scheduledAt)}</b><p className="row"><MapPin/>{visit.doctorName}</p>{full&&visit.location&&<p>{visit.location}</p>}</div></button>:<p className="surface">No upcoming visits.</p>}
- <Calendar key={visit?.id} visit={visit} pick={pick} full={full} add={add}/>
- {full&&<><Button onClick={()=>add(dateKey(day(1)))}><CalendarPlus/>Schedule a visit</Button><section className="surface"><h3>Upcoming visits</h3>{care.visits.map(v=><button key={v.id} className="row spread list-item" onClick={()=>pick(v.id)} aria-pressed={v===visit}><span>{v.specialty}<small>{v.doctorName}</small></span>{when(v.scheduledAt)}</button>)}</section></>}
+ <Calendar key={visit?.id} visit={visit} pick={pick} full={full&&month} add={add}/>
+ {full&&<Button size="sm" variant="soft" onClick={()=>expand(!month)}>{month?'Show week':'View full calendar'}</Button>}
+ {full&&<><Button onClick={()=>add(dateKey(day(1)))}><CalendarPlus/>Schedule a visit</Button><details className="surface history"><summary>Upcoming visits</summary>{care.visits.map(v=><button key={v.id} className="row spread list-item" onClick={()=>pick(v.id)} aria-pressed={v===visit}><span>{v.specialty}<small>{v.doctorName}</small></span>{when(v.scheduledAt)}</button>)}</details></>}
  </div>
  {visit?<div className="stack grow">
  <div className="surface grow"><Tasks title="Visit checklist" items={tasks} mode="ring" toggle={t=>change(path+'/tasks/'+t.id,{completed:!t.completed},c=>{c.visits.find(v=>v.id===visit.id)!.prepTasks!.find(i=>i.id===t.id)!.completed=!t.completed},'PATCH','')}/>

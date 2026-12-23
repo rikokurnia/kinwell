@@ -15,7 +15,7 @@ export function CareProvider({children}:{children:React.ReactNode}){
  const [busy,setBusy]=useState(false)
  const lock=useRef(false)
  const [notice,notify]=useState('')
- useEffect(()=>{if(notice){const timer=setTimeout(()=>notify(''),3500);return ()=>clearTimeout(timer)}},[notice])
+ useEffect(()=>{if(notice){const timer=setTimeout(()=>notify(''),notice==='Saved'?1400:3200);return ()=>clearTimeout(timer)}},[notice])
  const care=query.data
  if(query.isLoading)return <div className="centered" role="status"><Cat id="trio" size={160}/><h2>Getting your day ready…</h2></div>
  if(!care||query.isError)return <div className="centered"><h2>We couldn’t load your care</h2><p>{query.error?.message}</p><Button onClick={()=>query.refetch()}>Try again</Button><Button variant="outline" onClick={()=>{sessionStorage.removeItem('kinwell-signed-in');query.refetch()}}>Return to Kinwell</Button></div>

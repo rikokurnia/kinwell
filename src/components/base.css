@@ -49,12 +49,13 @@ body{margin:0}
 .kin :is(form,.onboard) :is(input:not([type=range],[type=checkbox]),textarea,select),.sheet input:not([type=checkbox]){width:100%;min-width:0;max-width:100%;display:block;padding:.68em .8em;border:1px solid #c8d5e5;border-radius:15px;background:white;box-shadow:0 2px 4px #10255c0a;font-size:max(16px,1em);font-weight:540;margin-top:.32em}
 .kin input[type=checkbox]{accent-color:var(--blue);width:1.32em;height:1.32em;flex-shrink:0}
 .kin [role=alert],.alert{color:#853d00;border-radius:12px;padding:.6em;background:#fff1d4}
-.toast{position:fixed;bottom:14%;left:50%;translate:-50%;background:#081442;color:#fff;z-index:60;border-radius:20px;display:flex;align-items:center;gap:.5em;padding:.7em 1em;box-shadow:var(--shadow);animation:appear .2s both;max-width:92vw;width:max-content}
+.toast{pointer-events:none;position:fixed;bottom:14%;left:50%;translate:-50%;background:#081442;color:#fff;z-index:60;border-radius:20px;display:flex;align-items:center;gap:.5em;padding:.7em 1em;box-shadow:var(--shadow);animation:appear .2s both;max-width:92vw;width:max-content}
 .toast img{width:28px}
-.list-item{width:100%;text-align:left;padding:.7em .25em;border-bottom:1px solid var(--line)}
+.list-item{list-style:none;width:100%;text-align:left;padding:.7em .25em;border-bottom:1px solid var(--line)}
 .list-item:last-child{border:0}
 .list-item[aria-pressed=true]{color:var(--blue)}
 .kin details{border-top:1px solid var(--line);margin-top:.65em;padding:.7em 0}
+.kin details.surface{margin:0;padding:.8em 1em}
 .kin summary,.transcript button{font-weight:720;color:var(--blue)}
 .transcript>div{margin-top:.85em}
 @keyframes drift{to{transform:translate(12%,5%)}}

@@ -4,6 +4,8 @@
 .topbar>span,.profile{font-size:1.12em;font-weight:660}
 .profile .truncate{max-width:14em}
 .profile svg{width:1em}
+.demo-tag{background:#e9f3ff;font-size:.72em;border-radius:1em;color:#1a50a4;padding:.17em .62em}
+.week button:disabled{opacity:.62}
 .avatar{display:grid;place-items:center;width:2.35em;aspect-ratio:1;border-radius:50%;background:#d3edff;color:#0055ca;font-weight:800;box-shadow:0 0 0 2px white,0 2px 6px #2039692b}
 .avatar.alice{background:url('/assets/alice.jpg') no-repeat 41% 55%/340%}
 .bell{position:relative}

@@ -55,7 +55,7 @@ export function Nori({full=false,open}:{full?:boolean;open:()=>void}){
  const {tasks,charts}=care
  return <>
  <div className="stack"><Pressure bp={charts.bloodPressure} range={range} setRange={setRange}/>
- {full&&<><SleepStrip charts={charts}/><div className="surface"><h3>Blood pressure history</h3>{charts.bloodPressure.points.slice(-range).reverse().map(p=><div className="row spread list-item" key={p.date}>{shortDate(p.date+'T12:00')}<b>{p.systolic}/{p.diastolic} mmHg</b></div>)}</div></>}</div>
+ {full&&<><SleepStrip charts={charts}/><details className="surface history"><summary>Blood pressure history</summary>{charts.bloodPressure.points.slice(-range).reverse().map(p=><div className="row spread list-item" key={p.date}>{shortDate(p.date+'T12:00')}<b>{p.systolic}/{p.diastolic} mmHg</b></div>)}</details></>}</div>
  <div className="stack grow"><div className="surface grow"><Tasks title="Today’s routine" items={tasks} toggle={t=>change('nori/tasks/'+t.id,{completed:!t.completed},c=>{c.tasks.find(v=>v.id===t.id)!.completed=!t.completed},'PATCH','')}/>
  {full&&<Button variant="ghost" size="sm" onClick={()=>setReminder(true)}><Plus/>Medication reminder</Button>}</div>
  {full?<><Button onClick={()=>show(true)}><Mic/>Start voice check-in</Button>
