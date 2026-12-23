@@ -1,0 +1,60 @@
+@media(max-width:1049px){
+.kin.sky{font-size:clamp(16px,4.28vw,21px);background:radial-gradient(ellipse at 100% 8%,#ffe6ce,transparent 33%),radial-gradient(ellipse at 15% 0%,#c8e9ff,transparent 40%),radial-gradient(ellipse at 88% 56%,#cefff0,transparent 47%),linear-gradient(158deg,#e3f2ff,#fff 49%,#d5fff3);background-attachment:fixed}
+.desktop-only{display:none!important}
+.dashboard{max-width:660px;--nav:calc(5.5em + env(safe-area-inset-bottom));padding-bottom:var(--nav);--gap:.65em}
+.workspace{display:block;padding:1em 1.02em .2em}
+.title{justify-content:space-between;margin:0 .4em .65em}
+.title h1{font-size:2em}
+.title .round,.back .round{width:2.8em;height:2.8em}
+.metrics.panel{grid-template-columns:repeat(3,minmax(0,1fr));padding:.68em .5em 1.08em;gap:0}
+.metrics h2{font-size:1.43em;grid-column:1/-1;text-align:left;padding:0 .45em .5em}
+.metrics>button:first-of-type{grid-column:1/-1}
+.gauge{max-width:17.4em}
+.gauge div{font-size:1.17em;bottom:4%;font-weight:540}
+.metric{padding:0;margin-top:.66em;display:block;text-align:center;font-size:.92em}
+.metric.pulse:before,.metric .bars,.metric .spark{display:none}
+.metric .symbol{margin:0 auto .3em}
+.metric strong{font-size:1.52em;margin-top:.07em}
+.team-title{margin:.55em .32em .36em;font-size:1.5em!important}
+.team{display:flex;flex-direction:column;gap:.6em;margin:0}
+.team-row.panel{text-align:left;border-radius:1em;padding:.18em .64em;font-size:.97em;gap:.65em;min-height:4.12em;line-height:1.2}
+.team-row .cat{width:4.22em!important;margin-block:-.2em}
+.team-row h3{font-size:1.35em}
+.tabs.panel{position:fixed;left:50%;translate:-50%;bottom:calc(.78em + env(safe-area-inset-bottom));width:min(calc(100% - 2.4em),610px);display:grid;grid-template-columns:1fr 1fr;background:#fffffff5;border-radius:3em;box-shadow:0 4px 22px #26335f25;backdrop-filter:blur(12px);padding:.48em;z-index:15}
+.tabs button{display:flex;align-items:center;flex-direction:column;color:#495770;font-weight:620;font-size:.96em;gap:.1em}
+.tabs button[aria-pressed=true]{color:var(--blue);font-weight:735}
+.tabs svg{width:1.7em;height:1.7em;stroke-width:2.1}
+.tabs button[aria-pressed=true] svg{fill:currentColor}
+.dashboard.detail{background:linear-gradient(158deg,#d6eaff88,var(--tint) 24%,var(--wash));min-height:100dvh}
+.focus-wrap{padding:0;background:none}
+.focus-wrap .companion-heading{margin-top:-.6em;min-height:8em;justify-content:start}
+.focus-wrap .companion-heading h2{font-size:2.6em}
+.focus-wrap .companion-heading p{font-size:1.08em}
+.focus-wrap .companion-heading .cat{max-width:42%;margin-left:0}
+.focus-grid{display:flex;flex-direction:column;gap:.65em;--gap:.65em}
+.focus-grid .surface{padding:.8em}
+.focus-grid .bpchart{height:11.5em}
+.focus-grid .pressure>.row{font-size:.92em}
+.focus-grid .action{min-height:2.95em}
+.focus-grid .row>.action{width:100%}
+.inbox{padding:0 .38em}
+.inbox header h2{font-size:1.86em}
+.inbox .avatar{width:3.3em}
+.inbox h1{margin:.1em 0 .42em}
+.inbox h3{font-size:1.32em;margin-bottom:.4em}
+.thread{width:100%;text-align:left;border-bottom:1px solid #ced7e9;min-height:6.95em;padding:.55em 0;line-height:1.38}
+.thread .cat{width:29%!important;margin-left:-.28em}
+.thread strong{font-size:1.38em}
+.thread .badge{margin:.1em 0 .2em;font-size:.87em}
+.inbox>.action{margin-top:.92em;width:100%;min-height:2.9em;font-size:1.25em;color:#0344c3;background:linear-gradient(175deg,#d1eeff,#addeff)}
+.chat.panel{height:calc(100dvh - var(--nav) - 1em);position:relative;top:0;gap:.42em;padding:.44em .85em .8em}
+.chat header{flex-direction:row-reverse;justify-content:start}
+.chat header h2{font-size:1.5em}
+.switcher .cat{width:3.4em!important}
+.messages{gap:.72em}
+.message .cat{width:2.55em!important}
+.chat-chart{margin-left:2.5em}
+}
+@media(max-width:365px){.workspace{padding:.62em}.focus-grid .pressure>.row{font-size:.82em}.metric strong{font-size:1.34em}.team-row.panel{font-size:.9em}.thread{font-size:.94em}.focus-grid .surface{padding:.68em}.kin .sheet{font-size:16px}}
+@media(max-width:1049px) and (max-height:720px){.workspace{padding-top:.48em}.metrics.panel{padding:.6em}.gauge{max-width:14.5em}.gauge div{font-size:1em}.team-row.panel{min-height:3.6em}.team-row .cat{width:3.65em!important}.thread{min-height:5.8em}.thread .cat{width:24%!important}.switcher .cat{width:2.6em!important}.chat.panel{gap:.25em}.chat header h2{font-size:1.16em}}
+@media(max-width:1049px) and (max-height:520px){.chat .switcher,.chat .chat-name{display:none}.chat.panel{min-height:210px}.chat.panel:focus-within{position:fixed;inset:0;z-index:20;height:100dvh}}
