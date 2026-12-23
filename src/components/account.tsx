@@ -1,0 +1,71 @@
+import {useState} from 'react'
+import {createAuthClient} from 'better-auth/react'
+import {useQuery,useQueryClient} from '@tanstack/react-query'
+import {ChevronDown,Users,Copy} from 'lucide-react'
+import type {FamilyShareLink,FamilyVisibleSection} from '@/contracts'
+import {api} from '@/lib/api-client/client'
+import {useCare} from '@/hooks/use-care'
+import {Button} from './ui/button'
+import {Modal} from './companions'
+import Link from 'next/link'
+const auth=createAuthClient()
+export function Share(){
+ const [url,setUrl]=useState('')
+ const [error,warn]=useState('')
+ const [busy,wait]=useState(false)
+ const query=useQuery({queryKey:['shares'],queryFn:()=>api<FamilyShareLink[]>('family/links')})
+ const options:Record<FamilyVisibleSection,string>={overview:'Daily progress',routine:'Routine',vitals:'Vitals',appointments:'Appointments',medications:'Medicines',visit_summaries:'Visit summaries'}
+ return <form className="stack" onSubmit={async e=>{
+ e.preventDefault()
+ const form=new FormData(e.currentTarget)
+ const visibleSections=form.getAll('sections')
+ if(!visibleSections.length)return warn('Choose at least one section.')
+ wait(true);warn('')
+ try{const link=await api<FamilyShareLink>('family/links',{label:form.get('label'),visibleSections,expiresInHours:168});setUrl(link.shareUrl||'');query.refetch()}
+ catch{warn('Could not create the link. Try again.')}finally{wait(false)}
+ }}>
+ <p>Anyone with this link can view the selected summaries for seven days.</p>
+ <label>Link name<input name="label" required maxLength={120} placeholder="Family"/></label>
+ {Object.entries(options).map(([k,label])=><label key={k} className="row"><input type="checkbox" value={k} name="sections" defaultChecked={k==='overview'}/>{label}</label>)}
+ <Button disabled={busy}>Create read-only link</Button>
+ {url&&<><input value={url} readOnly aria-label="Shared link"/><Button type="button" variant="soft" onClick={async()=>{try{await navigator.clipboard.writeText(url);warn('Copied')}catch{warn('Copy is unavailable.')}}}><Copy/>Copy link</Button></>}
+ {error&&<p role="status">{error}</p>}
+ {query.data?.filter(l=>l.status==='active').map(l=><div key={l.id} className="row spread">{l.label}<Button variant="outline" size="sm" type="button" onClick={async()=>{try{await api('family/links/'+l.id+'/revoke',{});setUrl('');query.refetch()}catch{warn('Unable to revoke this link.')}}}>Revoke</Button></div>)}
+ </form>
+}
+function Login(){
+ const [signup,toggle]=useState(false)
+ const [error,warn]=useState('')
+ const [busy,wait]=useState(false)
+ return <form className="stack" onSubmit={async e=>{
+ e.preventDefault();wait(true);warn('')
+ const fd=new FormData(e.currentTarget)
+ const email=String(fd.get('email')),password=String(fd.get('password'))
+ try{
+ const result=signup?await auth.signUp.email({email,password,name:String(fd.get('name'))}):await auth.signIn.email({email,password})
+ if(result.error)return warn(result.error.message||'Sign-in failed.')
+ sessionStorage.setItem('kinwell-signed-in','yes')
+ location.assign(signup?'/onboarding':'/dashboard')
+ }catch{warn('Sign-in is unavailable right now.')}finally{wait(false)}
+ }}>
+ {signup&&<label>Name<input name="name" autoComplete="name" required/></label>}
+ <label>Email<input type="email" name="email" autoComplete="email" required/></label>
+ <label>Password<input type="password" minLength={8} name="password" autoComplete={signup?'new-password':'current-password'} required/></label>
+ {error&&<p role="alert">{error}</p>}
+ <Button disabled={busy}>{signup?'Create account':'Sign in'}</Button><Button type="button" variant="ghost" onClick={()=>toggle(!signup)}>{signup?'I have an account':'Create account'}</Button></form>
+}
+export function Account(){
+ const {care,change}=useCare()
+ const query=useQueryClient()
+ const [view,set]=useState('')
+ const profile=care.person
+ const alice=care.demo&&profile.preferredName==='Alice'
+ return <Modal title={view||'Your profile'} onOpenChange={v=>{if(!v)set('')}} trigger={<button aria-label="Your profile" className="profile row"><span className={'avatar '+(alice?'alice':'')}>{!alice&&profile.preferredName[0]}</span><span className="desktop-only truncate">{profile.preferredName}’s care</span><ChevronDown className="desktop-only"/></button>}>
+ {view==='Sign in'?<Login/>:view==='Share with family'?<Share/>:<div className="stack">
+ <h3>{profile.preferredName}</h3>{care.demo&&<p>Demo mode · Changes last until you refresh. Use sample details only.</p>}
+ <Button asChild variant="outline"><Link href="/onboarding">Set up your care</Link></Button>
+ <label className="row"><input type="checkbox" checked={profile.healthPreferences.largeTextPreferred} onChange={()=>{const largeTextPreferred=!profile.healthPreferences.largeTextPreferred;change('profile',{healthPreferences:{...profile.healthPreferences,largeTextPreferred}},c=>{c.person.healthPreferences.largeTextPreferred=largeTextPreferred},'PATCH')}}/>Larger text</label>
+ {care.demo?<Button onClick={()=>set('Sign in')}>Sign in or create account</Button>:<><Button onClick={()=>set('Share with family')}><Users/>Share with family</Button><Button variant="outline" onClick={async()=>{const result=await auth.signOut();if(!result.error){sessionStorage.removeItem('kinwell-signed-in');query.clear();location.assign('/dashboard')}}}>Sign out</Button></>}
+ <Button variant="soft" asChild><a href="/family"><Users/>Family dashboard</a></Button></div>}
+ </Modal>
+}
