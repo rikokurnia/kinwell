@@ -1,0 +1,17 @@
+.onboard.centered{min-height:100dvh;margin:auto;max-width:520px;padding:1.4em;--gap:.88em;gap:0}
+.onboard form{width:100%}
+.onboard .cat{max-width:100%;align-self:center}
+.onboard .cat:has(img[src$="trio.webp"]){max-width:min(42vh,94%);margin:-2% 0 -7%}
+.onboard label{display:block;text-align:left;font-size:1.13em}
+.onboard label.row{display:flex}
+.onboard label>span{position:relative}
+.onboard input[autocomplete]{padding-right:2.9em!important}
+.onboard .round{color:var(--blue)}
+.onboard label .round{position:absolute;right:.25em;top:.44em}
+.onboard p{font-size:1.1em}
+.onboard small{color:#465771}
+.onboard .dots{justify-content:center}
+.dots i{width:1.7em;height:.48em;border-radius:1em;background:#cdd6de}
+.dots .on{background:var(--blue)}
+.onboard .action{font-size:1.24em;min-height:2.9em}
+.onboard h1{letter-spacing:-.055em}
