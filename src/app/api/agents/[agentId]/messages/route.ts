@@ -32,7 +32,12 @@ export async function GET(
     const conversationId = url.searchParams.get("conversationId") ?? undefined;
 
     const result = await listAgentMessages(user.id, agentId, conversationId);
-    return jsonOk(result, { meta: { pollingIntervalMs: 15000 } });
+    return jsonOk(result.messages, {
+      meta: { pollingIntervalMs: 15000 },
+      headers: {
+        "X-Conversation-Id": result.conversation.id,
+      },
+    });
   });
 }
 

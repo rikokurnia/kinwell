@@ -1,4 +1,4 @@
-import { tool } from "ai";
+import { tool, type ToolSet } from "ai";
 import { z } from "zod";
 import type { AgentId } from "@/contracts/common";
 import { listSharedMemories, recordSharedMemory } from "@/server/context-hub";
@@ -26,7 +26,7 @@ import {
   OPENFDA_SAFETY_DISCLAIMER,
 } from "@/server/openfda";
 
-export function buildToolsForAgent(agentId: AgentId, userId: string) {
+export function buildToolsForAgent(agentId: AgentId, userId: string): ToolSet {
   if (agentId === "milo") {
     return {
       listUpcomingAppointments: tool({
