@@ -7,7 +7,7 @@
 .demo-tag{background:#e9f3ff;font-size:.72em;border-radius:1em;color:#1a50a4;padding:.17em .62em}
 .week button:disabled{opacity:.62}
 .avatar{display:grid;place-items:center;width:2.35em;aspect-ratio:1;border-radius:50%;background:#d3edff;color:#0055ca;font-weight:800;box-shadow:0 0 0 2px white,0 2px 6px #2039692b}
-.avatar.alice{background:url('/assets/alice.jpg') no-repeat 41% 55%/340%}
+.avatar.alice{background:url('/assets/alice.webp') no-repeat 41% 55%/340%}
 .bell{position:relative}
 .bell span{position:absolute;top:12%;right:16%;width:10px;height:10px;background:#1460fa;border-radius:50%;border:1.5px solid white}
 .topbar .soft{color:var(--blue)}
@@ -16,7 +16,7 @@
 .workspace main{min-width:0}
 .title{margin:.38em 0 .8em 1em;gap:1.05em}
 .title .soft{min-height:1.9em;color:var(--ink)}
-.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;min-height:7.3em;padding:.55em 0}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;min-height:7.3em;padding:.55em 0;contain:layout style}
 .metrics button{min-width:0}
 .gauge{position:relative;max-width:14em;width:89%;margin:auto;text-align:center;font-weight:610}
 .gauge div{position:absolute;inset:auto 0 -1%;line-height:1.18}
@@ -40,7 +40,7 @@
 .milo{--tint:#ffe5d5;--wash:#fff5ef}
 .luna{--tint:#e6d6ff;--wash:#f6f2ff}
 .nori{--tint:#c9fbea;--wash:#ecfff9}
-.agent.panel{padding:0 .56em 1em;display:flex;flex-direction:column;gap:var(--gap);border:2px solid #ffffffde;background:radial-gradient(ellipse at 90% 8%,var(--tint),transparent 50%),linear-gradient(155deg,var(--wash),#ffffffe0 73%,var(--wash));border-radius:1.65em}
+.agent.panel{padding:0 .56em 1em;display:flex;flex-direction:column;gap:var(--gap);border:2px solid #ffffffde;background:radial-gradient(ellipse at 90% 8%,var(--tint),transparent 50%),linear-gradient(155deg,var(--wash),#ffffffe0 73%,var(--wash));border-radius:1.65em;contain:layout style}
 .agent>.stack:only-child,.agent>.surface{min-height:0}
 .agent .surface{padding:.57em .68em}
 .companion-heading{display:flex;text-align:left;gap:.35em;position:relative}

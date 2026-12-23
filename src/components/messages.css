@@ -2,9 +2,9 @@
 .chat header h2{font-size:1.63em}
 .switcher{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:.66em;border-bottom:1.5px solid var(--line)}
 .switcher button{display:flex;flex-direction:column;align-items:center;position:relative;font-weight:670;line-height:1.12;padding:.12em 0 .55em;border-radius:1em}
-.selection{position:absolute;inset:0;background:#f3f8ff;border:2px solid #154aff;border-radius:1em}
+.selection{position:absolute;inset:0;background:#f3f8ff;border:2px solid #154aff;border-radius:1em;z-index:0}
 .switcher button[aria-pressed=true]{color:var(--blue);font-weight:790}
-.switcher button>span:last-child{position:relative}
+.switcher button>*:not(.selection){position:relative;z-index:1}
 .switcher .cat{max-width:78%;width:4.32em!important}
 .chat-name{font-size:1.12em;line-height:1.2}
 .chat-name .round{height:1.6em;width:1.6em}
@@ -16,7 +16,7 @@
 .bubble{border-radius:1.05em 1.05em 1.05em .35em;background:linear-gradient(140deg,#eaf5ff,#daedff);padding:.58em .86em;max-width:78%;line-height:1.27;font-size:1.025em;white-space:pre-wrap}
 .mine .bubble{border-radius:1.05em 1.05em .35em 1.05em;background:linear-gradient(165deg,#085efe,#0043e6);color:#fff}
 .chat-chart{background:linear-gradient(145deg,#f3edff,#f1eaff);padding:.7em 1.1em 1.8em;border-radius:1.1em;margin:.6em 0 0 2.9em}
-.chat-chart b:before{content:'';width:1.5em;height:1.5em;display:block;background:url('/assets/icons/moon.png') center/contain no-repeat}
+.chat-chart b:before{content:'';width:1.5em;height:1.5em;display:block;background:url('/assets/icons/moon.webp') center/contain no-repeat}
 .chat-chart .bars{margin-top:.6em;height:2.7em}
 .chat-chart small{position:absolute;top:105%;width:100%}
 .composer>div{flex:1;min-width:0;border:1.5px solid #b7c8e2;border-radius:2em;padding-left:1em;color:var(--blue);box-shadow:0 2px 5px #19417e0b}
