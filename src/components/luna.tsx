@@ -1,0 +1,44 @@
+import {useState} from 'react'
+import {ChevronLeft,ChevronRight,FileText,Plus,TriangleAlert} from 'lucide-react'
+import {useCare} from '@/hooks/use-care'
+import {elapsed,shortDate,type Session,type Review} from '@/lib/api-client/models'
+import {Modal,Tasks} from './companions'
+import {Button} from './ui/button'
+import {Playback} from './playback'
+import {ConsultationForm} from './consultation'
+
+function Medicine({review:r,full=false}:{review:Review;full?:boolean}){
+ const {change}=useCare()
+ return <section className="review">
+ <Tasks mode="steps" title="Medicine review" items={r.checklist.map(t=>({...t,title:t.label}))} toggle={t=>{
+ const checklist=r.checklist.map(i=>i.id===t.id?{...i,completed:!t.completed}:i)
+ change('luna/medication-reviews/'+r.id,{checklist},c=>{c.sessions.flatMap(s=>s.medicationReviews||[]).find(v=>v.id===r.id)!.checklist=checklist},'PATCH','')
+ }}/>
+ {full&&<div className="stack"><b>{r.extractedMedicationName} {r.extractedDosage}</b>
+ {r.potentialConcerns.map((m,i)=><div className="alert" key={i}><b className="row"><TriangleAlert/>{m.title}</b><p>{m.explanation}</p><small>{m.uncertaintyNote}</small>{m.sourceUrl&&/^https:\/\//.test(m.sourceUrl)&&<a href={m.sourceUrl} target="_blank" rel="noreferrer">{m.sourceLabel||'View label'}</a>}</div>)}
+ <p>{r.uncertaintyStatement} {r.safetyDisclaimer}</p>
+ {r.openFdaReferences?.map(item=><details key={item.id}><summary>{item.brandName||item.queryTerm} · Label source</summary><p>{item.warningsExcerpt||item.drugInteractionsExcerpt}</p>{item.sourceUrl.startsWith('https://')&&<a href={item.sourceUrl} target="_blank" rel="noreferrer">View source</a>}</details>)}</div>}</section>
+}
+export function Luna({open,full=false}:{open:()=>void;full?:boolean}){
+ const {care:{sessions,demo}}=useCare()
+ const [selected,select]=useState('')
+ const [create,setCreate]=useState(false)
+ const s=sessions.find(item=>item.id===selected)
+ const last=sessions[0]
+ const newButton=<Button onClick={()=>setCreate(true)}><Plus/>Start New Consultation</Button>
+ if(!full)return <><div className="surface grow stack">{last?<><Playback session={last} key={last.id}/>{last.medicationReviews?.[0]?<Medicine review={last.medicationReviews[0]}/>:<p>{last.summary}</p>}</>:<p>No visits yet. Record a consultation or add notes.</p>}</div>
+ <Button variant="outline" onClick={open}><FileText/>{last?'Visit history':'Open Luna'}</Button></>
+ if(s)return <><div className="stack"><Button variant="ghost" size="sm" className="self-start" onClick={()=>select('')}><ChevronLeft/>Consultation history</Button><div className="surface"><Playback full session={s} key={s.id}/></div></div>
+ <div className="stack"><div className="surface stack"><h3>{demo&&s.id.length>3?'Visit notes':'AI summary'}</h3><p>{s.summary||'No summary available yet.'}</p>
+ <details><summary>Source references</summary><p>{s.title} · {shortDate(s.recordedAt)}</p>{s.highlights.map((h,i)=><p key={i}>{h.timestampLabel} · {h.title}</p>)}{demo&&<small>Illustrative demo with simulated visit notes.</small>}</details></div>
+ {s.medicationReviews?.length?s.medicationReviews.map(r=><div key={r.id} className="surface"><Medicine review={r} full/></div>):<div className="surface"><h3>Medicine review</h3><p>No medication review is available for this visit.</p></div>}</div></>
+ function record(v:Session){
+ const active=v.isActiveCarePlanSource||v.status==='active'
+ return <button key={v.id} className={'surface record '+(active?'current':'')} onClick={()=>select(v.id)}>
+ <span className="row spread"><b className="badge">{active?'Active consultation':v.status==='archived'?'Past visit':v.status}</b>{shortDate(v.recordedAt)} · {elapsed(v.durationSeconds)}</span>
+ <span className="row spread"><strong>{v.title}</strong><ChevronRight/></span><span className="line-clamp-3">{v.summary||'Summary pending'}</span></button>
+ }
+ return <div className="col-span-full stack"><div className="row spread flex-wrap"><h2>Consultation history</h2>{newButton}</div>
+ {sessions.map(record)}{!sessions.length&&<div className="surface">Your saved visits will appear here.</div>}
+ <Modal title="Start New Consultation" open={create} onOpenChange={setCreate}><ConsultationForm close={()=>setCreate(false)}/></Modal></div>
+}
