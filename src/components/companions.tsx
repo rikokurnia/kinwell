@@ -5,14 +5,16 @@ import type {AgentId} from '@/contracts'
 import {useCare} from '@/hooks/use-care'
 import {Dialog,DialogContent,DialogTrigger} from './ui/dialog'
 
-export function Cat({id,size=112,state='idle'}:{id:AgentId|'trio';size?:number;state?:string}){
+export function Cat({id,size=112,state='idle',animated=true}:{id:AgentId|'trio';size?:number;state?:string;animated?:boolean}){
+ const still='/assets/avatars/'+id+'.webp'
+ if(!animated)return <span className={'cat '+state} style={{width:size}}><img alt="" width={size} height={size} decoding="async" loading="lazy" src={still}/></span>
  return <picture className={'cat '+state} style={{width:size}}>
- <source media="(prefers-reduced-motion:reduce)" srcSet={'/assets/avatars/'+id+'.png'}/>
- <img alt="" width={size} height={size} src={'/assets/'+id+(id==='trio'?'':'-small')+'.webp'}/>
+ <source media="(prefers-reduced-motion:reduce)" srcSet={still}/>
+ <img alt="" width={size} height={size} decoding="async" src={'/assets/'+id+(id==='trio'?'':'-small')+'.webp'}/>
  </picture>
 }
-export function IconArt({id,size=48}:{id:string;size?:number}){return <img className="art" width={size} height={size} style={{width:size}} src={'/assets/icons/'+id+'.png'} alt=""/>}
-export function Effect({name}:{name:'listening'|'thinking'|'saved'}){return <picture><source media="(prefers-reduced-motion: reduce)" srcSet={'/assets/fx/'+name+'.png'}/><img src={'/assets/fx/'+name+'.gif'} width={56} alt=""/></picture>}
+export function IconArt({id,size=48}:{id:string;size?:number}){return <img className="art" width={size} height={size} decoding="async" loading="lazy" style={{width:size}} src={'/assets/icons/'+id+'.webp'} alt=""/>}
+export function Effect({name}:{name:'listening'|'thinking'|'saved'}){return <picture><source media="(prefers-reduced-motion: reduce)" srcSet={'/assets/fx/'+name+'.png'}/><img src={'/assets/fx/'+name+'.webp'} width={56} decoding="async" alt=""/></picture>}
 export function Brand(){return <span className="brand row">Kinwell<PawPrint size="0.79em" color="var(--blue)" fill="var(--blue)"/></span>}
 export function Heading({id,open}:{id:AgentId;open?:()=>void}){
  const c=companions[id]
