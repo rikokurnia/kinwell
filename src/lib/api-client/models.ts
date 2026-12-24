@@ -6,7 +6,7 @@ export const companions = {
  nori:{name:'Nori',role:'Daily check-in',badge:'Daily check-ins'}
 } as const
 export const agents=Object.keys(companions) as AgentId[]
-export type Task=Pick<RoutineTask,'id'|'title'|'completed'|'scheduledLabel'|'category'>
+export type Task=Pick<RoutineTask,'id'|'title'|'completed'|'scheduledLabel'|'category'>&{scheduledTime?:string}
 export type Visit=Pick<Appointment,'id'|'specialty'|'scheduledAt'|'doctorName'|'location'> & {
  prepTasks?:Pick<PrepTask,'id'|'title'|'completed'>[]
  doctorQuestions?:(Pick<DoctorQuestion,'id'|'question'|'asked'>&{rationale?:string|null;sourceAgentId?:AgentId|null})[]
@@ -29,7 +29,7 @@ export type Care={
  sessions:Session[]
  activeCarePlan:Pick<CarePlan,'id'|'consultationId'|'title'|'summary'>|null
  tasks:Task[]
- checks:Pick<DailyCheckIn,'id'|'createdAt'|'mood'|'summary'|'notes'>[]
+ checks:(Pick<DailyCheckIn,'id'|'createdAt'|'mood'|'summary'|'notes'>&{audioRecordingId?:string|null})[]
  charts:HealthChartsResponse
  threads:Record<AgentId,Chat[]>
 }

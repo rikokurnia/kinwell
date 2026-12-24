@@ -2,7 +2,7 @@ import dynamic from 'next/dynamic'
 import {useState} from 'react'
 import {ArrowRight,Mic,Plus} from 'lucide-react'
 import {useCare} from '@/hooks/use-care'
-import {useRecorder,transcribe} from '@/hooks/use-voice'
+import {useRecorder,upload} from '@/hooks/use-voice'
 import {dateKey,day,shortDate,sleepTime,time,uid} from '@/lib/api-client/models'
 import type {CreateDailyCheckInInput} from '@/contracts'
 import {Modal,Tasks} from './companions'
@@ -13,7 +13,20 @@ const Pressure=dynamic(()=>import('./pressure-chart'),{ssr:false,loading:()=><di
 
 function CheckIn({close}:{close:()=>void}){
  const {care,change}=useCare()
- const voice=useRecorder()
+ const [notes,setNotes]=useState('')
+ const [readings,setReadings]=useState<Record<string,string>>({})
+ const [mood,chooseMood]=useState('')
+ const [uploaded,setUploaded]=useState<{url:string;id:string}>()
+ const voice=useRecorder('nori_checkin',draft=>{
+   setNotes(draft.text)
+   chooseMood(draft.mood||'')
+   const measurements=draft.measurements||{}
+   const {systolic,diastolic,heartRate,sleepMinutes,steps}=measurements
+   setReadings({
+     systolic:String(systolic??''),diastolic:String(diastolic??''),pulse:String(heartRate??''),
+     steps:String(steps??''),sleep:sleepMinutes==null?'':String(Number((sleepMinutes/60).toFixed(3)))
+   })
+ })
  const [busy,wait]=useState(false)
  const [error,warn]=useState('')
  return <form className="stack" onSubmit={async e=>{
@@ -23,15 +36,20 @@ function CheckIn({close}:{close:()=>void}){
  const systolic=num('systolic'),diastolic=num('diastolic'),heartRate=num('pulse'),steps=num('steps'),hours=num('sleep')
  if(!!systolic!==!!diastolic)return warn('Please enter both blood pressure numbers.')
  const sleepMinutes=hours===undefined?undefined:Math.round(hours*60)
- const mood=fd.get('mood') as CreateDailyCheckInInput['mood']
- const notes=String(fd.get('notes')).trim()
+ if(!mood&&!notes.trim()&&[systolic,heartRate,steps,hours].every(v=>v===undefined))return warn('Choose a mood, enter notes or add a reading.')
+ if(notes.length>2000)return warn('Please shorten the transcript to 2,000 characters or fewer.')
  wait(true);warn('')
  try{
- const audio=voice.clip&&!care.demo?await transcribe(voice.clip,'nori_checkin'):null
- const body:CreateDailyCheckInInput={mood,slot:'ad_hoc',inputMode:voice.clip?'voice':'text',audioRecordingId:audio?.audioRecordingId,notes:[audio?.text,notes].filter(Boolean).join(' ').slice(0,2000),symptoms:[],measurements:{systolic,diastolic,heartRate,steps,sleepMinutes}}
+ const clip=voice.clip
+ let audioRecordingId:string|undefined
+ if(clip&&!care.demo){
+  audioRecordingId=uploaded?.url===clip.url?uploaded.id:(await upload(clip,'nori_checkin')).id
+  setUploaded({url:clip.url,id:audioRecordingId})
+ }
+ const body:CreateDailyCheckInInput={mood:(mood||null) as CreateDailyCheckInInput['mood'],slot:'ad_hoc',inputMode:voice.clip?'voice':'text',audioRecordingId,notes:notes.trim(),symptoms:[],measurements:{systolic,diastolic,heartRate,steps,sleepMinutes}}
  const saved=await change('nori/check-ins',body,c=>{
  const now=new Date().toISOString()
- c.checks.unshift({id:uid(),createdAt:now,mood:mood??null,notes,summary:notes||(voice.clip?'Voice check-in':'')})
+ c.checks.unshift({id:uid(),createdAt:now,mood:body.mood??null,notes,summary:notes||(voice.clip?'Voice check-in':'')})
  const {bloodPressure:bp,heartRate:hr,steps:st,sleep}=c.charts
  if(systolic&&diastolic){bp.latest={systolic,diastolic,measuredAt:now};Object.assign(bp.points.at(-1)!,{systolic,diastolic})}
  if(heartRate)hr.latest=hr.points.at(-1)!.value=heartRate
@@ -42,11 +60,12 @@ function CheckIn({close}:{close:()=>void}){
  if(saved)close()
  }catch(e){warn(e instanceof Error?e.message:'Unable to save.')}finally{wait(false)}
  }}>
- <label>How do you feel?<select name="mood" defaultValue="good">{['great','good','okay','tired','unwell'].map(m=><option key={m} value={m}>{m[0].toUpperCase()+m.slice(1)}</option>)}</select></label>
- <Recorder voice={voice}/>{care.demo&&voice.clip&&<small>Demo mode saves the check-in only. Sign in for voice transcription.</small>}
- <label>Notes<textarea name="notes" maxLength={2000}/></label>
+ <fieldset disabled={busy} className="stack"><Recorder voice={voice}/></fieldset>
+ <fieldset disabled={voice.pending||busy} className="stack"><label>How do you feel?<select name="mood" value={mood} onChange={e=>chooseMood(e.target.value)}><option value="">Choose a mood</option>{['great','good','okay','tired','unwell'].map(m=><option key={m} value={m}>{m[0].toUpperCase()+m.slice(1)}</option>)}</select></label>
+ {voice.clip&&<small>Review the suggested readings and correct any mistakes.</small>}
+ <label>Notes<textarea name="notes" value={notes} onChange={e=>setNotes(e.target.value)} maxLength={2000}/></label>
  <h3>Readings, if available</h3>
- <div className="grid grid-cols-2 gap-3">{([['systolic','Systolic',50,260],['diastolic','Diastolic',30,160],['pulse','Pulse (bpm)',30,220],['sleep','Sleep (hours)',0,24],['steps','Steps',0,100000]] as const).map(([k,label,min,max])=><label key={k}>{label}<input type="number" min={min} max={max} name={k} step={k==='sleep'?0.25:1}/></label>)}</div>
+ <div className="grid grid-cols-2 gap-3">{([['systolic','Systolic',50,260],['diastolic','Diastolic',30,160],['pulse','Pulse (bpm)',30,220],['sleep','Sleep (hours)',0,24],['steps','Steps',0,100000]] as const).map(([k,label,min,max])=><label key={k}>{label}<input type="number" min={min} max={max} name={k} value={readings[k]??''} onChange={e=>setReadings({...readings,[k]:e.target.value})} step={k==='sleep'?'any':1}/></label>)}</div></fieldset>
  {error&&<p role="alert">{error}</p>}<Button disabled={busy||voice.recording||voice.pending}>{busy?'Saving…':'Save check-in'}</Button></form>
 }
 export function Nori({full=false,open}:{full?:boolean;open:()=>void}){
