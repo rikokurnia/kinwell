@@ -250,7 +250,7 @@ export async function runAgentTurn(
   const model = getLanguageModel(agentId);
   const patientContext = await buildAuthorizedPatientContext(userId, agentId);
   const systemPrompt = buildAgentSystemPrompt(agentId, patientContext);
-  const tools = buildToolsForAgent(agentId, userId);
+  const tools = buildToolsForAgent(agentId, userId, input.content);
 
   const historyRows = await db
     .select()

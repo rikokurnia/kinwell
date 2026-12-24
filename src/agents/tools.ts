@@ -1,6 +1,7 @@
 import { tool, type ToolSet } from "ai";
 import { z } from "zod";
 import type { AgentId } from "@/contracts/common";
+import { routineTools } from "./routine-tools";
 import { listSharedMemories, recordSharedMemory } from "@/server/context-hub";
 import {
   activateCarePlan,
@@ -18,15 +19,13 @@ import {
   createDailyCheckIn,
   createHealthMeasurement,
   getHealthCharts,
-  listRoutineTasks,
-  updateRoutineTask,
 } from "@/server/nori-service";
 import {
   lookupOpenFdaDrugLabel,
   OPENFDA_SAFETY_DISCLAIMER,
 } from "@/server/openfda";
 
-export function buildToolsForAgent(agentId: AgentId, userId: string): ToolSet {
+export function buildToolsForAgent(agentId: AgentId, userId: string, request: string): ToolSet {
   if (agentId === "milo") {
     return {
       listUpcomingAppointments: tool({
@@ -260,20 +259,7 @@ export function buildToolsForAgent(agentId: AgentId, userId: string): ToolSet {
       }),
       execute: async (input) => getHealthCharts(userId, input.range),
     }),
-    getTodayRoutineTasks: tool({
-      description: "Get the patient's daily routine and medication reminder tasks.",
-      inputSchema: z.object({}),
-      execute: async () => listRoutineTasks(userId),
-    }),
-    completeRoutineTask: tool({
-      description: "Mark one of today's routine tasks as completed.",
-      inputSchema: z.object({
-        taskId: z.string().uuid(),
-        completed: z.boolean().default(true),
-      }),
-      execute: async (input) =>
-        updateRoutineTask(userId, input.taskId, { completed: input.completed }),
-    }),
+    ...routineTools(userId, request),
     shareSymptomWithMilo: tool({
       description:
         "Explicitly share an observation with Milo so it is included in the patient's next doctor visit questions.",
