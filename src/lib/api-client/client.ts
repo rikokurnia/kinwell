@@ -9,7 +9,12 @@ export async function api<T=unknown>(path:string,body?:unknown,method=body===und
  const form=body instanceof FormData
  const res=await fetch('/api/'+path,{method,cache:'no-store',headers:form?{}:{'Content-Type':'application/json'},body:form?body:JSON.stringify(body)})
  const result=await res.json().catch(()=>null)
- if(!res.ok||!result||!('data' in result))throw new ApiError(res.status,result?.error?.message||'Could not reach Kinwell. Please try again.')
+ if (!res.ok || !result || typeof result !== 'object' || !('data' in result)) {
+   const message = res.status === 401 && !path.startsWith('family/')
+     ? 'Please sign in to Kinavi again.'
+     : result?.error?.message || 'Could not reach Kinavi. Please try again.'
+   throw new ApiError(res.status, message)
+ }
  return result.data
 }
 async function messages(id:string){
