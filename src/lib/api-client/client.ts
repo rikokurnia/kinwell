@@ -30,7 +30,7 @@ export async function synthesizeVoice(text:string,agentId:AgentId,speed=0.95):Pr
 export async function loadCare():Promise<Care>{
  let overview:DashboardOverview
  try{overview=await api<DashboardOverview>('overview')}catch(e){
- if(e instanceof ApiError&&[401,404].includes(e.status)&&!sessionStorage.getItem('kinwell-signed-in'))return sampleCare()
+ if(e instanceof ApiError&&e.status===401&&!sessionStorage.getItem('kinwell-signed-in'))return sampleCare()
  throw e
  }
  const [profile,milo,luna,nori,m,l,n]=await Promise.all([api<FullProfileBundle>('profile'),api<MiloDashboard>('milo/dashboard'),api<LunaDashboard>('luna/dashboard'),api<NoriDashboard>('nori/dashboard?range=30d'),messages('milo'),messages('luna'),messages('nori')])
