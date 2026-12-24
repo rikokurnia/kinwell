@@ -1,0 +1,8 @@
+.kin .access {
+  width: min(420px, 100%);
+  padding: clamp(18px, 4vw, 32px);
+  text-align: left;
+}
+.access .cat {align-self:center}
+.access h1 {font-size:1.6em}
+.access p {color:#4a5975;line-height:1.5}

@@ -1,7 +1,9 @@
 "use client"
 import { createContext,useContext,useState,useEffect,useRef } from "react"
 import {useQuery,useQueryClient} from "@tanstack/react-query"
-import {api,loadCare} from "@/lib/api-client/client"
+import {Login} from '@/components/account'
+import {modeKey,switchMode} from '@/lib/api-client/mode'
+import {ApiError,api,loadCare} from "@/lib/api-client/client"
 import {mergeChatTurn, type ChatTurn} from '@/lib/api-client/chat'
 import {agents} from '@/lib/api-client/models'
 import type {SyncStatus} from "@/contracts"
@@ -14,6 +16,20 @@ const CareContext=createContext<{care:Care;change:Change;notify:(msg:string)=>vo
 export function useCare(){const value=useContext(CareContext);if(!value)throw Error('Missing care provider');return value}
 export function CareProvider({children}:{children:React.ReactNode}){
  const client=useQueryClient()
+ useEffect(()=>{
+   function changed(event:StorageEvent){
+     if(event.key===modeKey)location.reload()
+   }
+   function restored(event:PageTransitionEvent){
+     if(event.persisted)location.reload()
+   }
+   window.addEventListener('storage',changed)
+   window.addEventListener('pageshow',restored)
+   return ()=>{
+     window.removeEventListener('storage',changed)
+     window.removeEventListener('pageshow',restored)
+   }
+ },[])
  const query=useQuery({queryKey:['care'],queryFn:loadCare,retry:false,staleTime:Infinity})
  const sync=useQuery({queryKey:['care-sync'],queryFn:()=>api<SyncStatus>('overview/sync'),enabled:!!query.data&&!query.data.demo,refetchInterval:q=>q.state.data?.pollingIntervalMs??15000,refetchIntervalInBackground:false,retry:false})
  const lastSync=useRef<string|undefined>(undefined)
@@ -29,7 +45,17 @@ export function CareProvider({children}:{children:React.ReactNode}){
  useEffect(()=>{if(notice){const timer=setTimeout(()=>notify(''),notice==='Saved'?1400:3200);return ()=>clearTimeout(timer)}},[notice])
  const care=query.data
  if(query.isLoading)return <div className="centered" role="status"><Cat id="trio" size={160}/><h2>Getting your day ready…</h2></div>
- if(!care||query.isError)return <div className="centered"><h2>We couldn’t load your care</h2><p>{query.error?.message}</p><Button onClick={()=>query.refetch()}>Try again</Button><Button variant="outline" onClick={()=>{sessionStorage.removeItem('kinwell-signed-in');query.refetch()}}>Return to Kinavi</Button></div>
+ const failure=query.error||sync.error
+ if(failure instanceof ApiError&&failure.status===401){
+  return <div className="centered"><section className="panel stack access">
+   <Cat id="trio" size={210}/>
+   <h1>Sign in to Kinavi</h1>
+   <p>Real mode saves your care and conversations to your account.</p>
+   <Login/>
+   <Button variant="soft" onClick={()=>switchMode('demo')}>Explore Demo</Button>
+  </section></div>
+ }
+ if(!care||query.isError)return <div className="centered"><h2>We couldn’t load your care</h2><p>{query.error?.message}</p><Button onClick={()=>query.refetch()}>Try again</Button><Button variant="outline" onClick={()=>switchMode('demo')}>Explore Demo</Button></div>
  const change:Change=async(path,body,edit,method='POST',message='Saved')=>{
  if(lock.current)return false
  lock.current=true;setBusy(true)
@@ -50,7 +76,7 @@ export function CareProvider({children}:{children:React.ReactNode}){
  }
  if(message)notify(message)
  return true
- }catch(e){notify(e instanceof Error?e.message:'Unable to save. Please try again.');return false}
+ }catch(e){if(e instanceof ApiError&&e.status===401)location.reload();notify(e instanceof Error?e.message:'Unable to save. Please try again.');return false}
  finally{setBusy(false);lock.current=false}
  }
  return <CareContext.Provider value={{care,change,notify,busy}}><div className={care.person.healthPreferences.largeTextPreferred?'large':''}>{children}</div>{notice&&<div className="toast" role="status">{notice==='Saved'&&<Effect name="saved"/>}{notice}</div>}</CareContext.Provider>
