@@ -1,8 +1,8 @@
 ﻿"use client";
 import { useReducedMotion } from "motion/react";
 import {
-  Bar,
-  BarChart,
+  Area,
+  AreaChart,
   CartesianGrid,
   ResponsiveContainer,
   Tooltip,
@@ -22,9 +22,8 @@ export default function Pressure({
   setRange: (r: number) => void;
 }) {
   const reduced = useReducedMotion();
-  const points = bp.points
-    .slice(-range)
-    .map((p) => ({ ...p, reading: [p.diastolic, p.systolic] }));
+  const points = bp.points.slice(-range);
+  const dotRadius = range === 7 ? 3.5 : range === 14 ? 2.5 : 2;
   return (
     <div className="surface pressure">
       <div className="row spread">
@@ -51,11 +50,21 @@ export default function Pressure({
         <>
           <div className="bpchart">
             <ResponsiveContainer width="100%" height="100%" minWidth={1}>
-              <BarChart
+              <AreaChart
                 key={range}
                 data={points}
-                margin={{ left: 0, right: 2, top: 6, bottom: 0 }}
+                margin={{ left: 0, right: 6, top: 8, bottom: 0 }}
               >
+                <defs>
+                  <linearGradient id="bpSystolicFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#4766ef" stopOpacity={0.28} />
+                    <stop offset="95%" stopColor="#4766ef" stopOpacity={0.03} />
+                  </linearGradient>
+                  <linearGradient id="bpDiastolicFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#1ab79a" stopOpacity={0.28} />
+                    <stop offset="95%" stopColor="#1ab79a" stopOpacity={0.03} />
+                  </linearGradient>
+                </defs>
                 <CartesianGrid
                   vertical={false}
                   stroke="#e6ebef"
@@ -76,7 +85,7 @@ export default function Pressure({
                   height={22}
                 />
                 <YAxis
-                  width={29}
+                  width={31}
                   domain={[
                     (n: number) => Math.floor((n - 5) / 10) * 10,
                     (n: number) => Math.ceil((n + 5) / 10) * 10,
@@ -87,49 +96,48 @@ export default function Pressure({
                   tickLine={false}
                 />
                 <Tooltip
-                  cursor={{ fill: "#eff6ff", radius: 8 }}
+                  cursor={{ stroke: "#c7d7f5", strokeWidth: 1, strokeDasharray: "3 3" }}
                   content={({ active, payload }) => {
                     const entry = payload?.[0]?.payload;
                     return active && entry ? (
                       <div className="bp-hint">
                         {shortDate(entry.date + "T12:00")}
                         <br />
-                        <b>
-                          {entry.systolic}/{entry.diastolic} mmHg
-                        </b>
+                        <span style={{ color: "#4766ef", fontWeight: 700 }}>●</span>{" "}
+                        <b>{entry.systolic}</b> /{" "}
+                        <span style={{ color: "#1ab79a", fontWeight: 700 }}>●</span>{" "}
+                        <b>{entry.diastolic}</b> mmHg
                       </div>
                     ) : null;
                   }}
                 />
-                <Bar
-                  dataKey="reading"
-                  maxBarSize={11}
-                  fill="#d4e5fb"
-                  animationBegin={250}
-                  animationDuration={1050}
+                <Area
+                  type="monotone"
+                  dataKey="systolic"
+                  name="Systolic"
+                  stroke="#4766ef"
+                  strokeWidth={2.5}
+                  fill="url(#bpSystolicFill)"
+                  dot={{ r: dotRadius, fill: "#4766ef", stroke: "#ffffff", strokeWidth: 1.5 }}
+                  activeDot={{ r: 5.5, fill: "#4766ef", stroke: "#ffffff", strokeWidth: 2 }}
+                  animationBegin={180}
+                  animationDuration={950}
                   isAnimationActive={!reduced}
-                  shape={({ x, y, width, height }) => {
-                    const center = Number(x) + Number(width) / 2,
-                      top = Number(y),
-                      bottom = top + Number(height),
-                      r = Math.min(5, Number(width) / 2);
-                    return (
-                      <g>
-                        <line
-                          x1={center}
-                          x2={center}
-                          y1={top}
-                          y2={bottom}
-                          style={{ strokeWidth: r * 1.28 }}
-                          stroke="#d4e5fb"
-                        />
-                        <circle cx={center} cy={top} r={r} fill="#4766ef" />
-                        <circle cx={center} cy={bottom} r={r} fill="#1ab79a" />
-                      </g>
-                    );
-                  }}
                 />
-              </BarChart>
+                <Area
+                  type="monotone"
+                  dataKey="diastolic"
+                  name="Diastolic"
+                  stroke="#1ab79a"
+                  strokeWidth={2.5}
+                  fill="url(#bpDiastolicFill)"
+                  dot={{ r: dotRadius, fill: "#1ab79a", stroke: "#ffffff", strokeWidth: 1.5 }}
+                  activeDot={{ r: 5.5, fill: "#1ab79a", stroke: "#ffffff", strokeWidth: 2 }}
+                  animationBegin={280}
+                  animationDuration={950}
+                  isAnimationActive={!reduced}
+                />
+              </AreaChart>
             </ResponsiveContainer>
           </div>
           <div className="legend row">
