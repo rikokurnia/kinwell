@@ -59,14 +59,26 @@ function Summary({patient:p,demo}:{patient:FamilyPatientSummary;demo:boolean}){
 }
 export default function Family(){
  const [chosen,choose]=useState('')
+ const [leaving,setLeaving]=useState(false)
+ const [leaveError,setLeaveError]=useState(false)
+ async function leave(){
+  setLeaving(true)
+  setLeaveError(false)
+  try{
+   await api('family/session/logout',{})
+   sessionStorage.removeItem('kinwell-family')
+   location.reload()
+  }catch{setLeaveError(true);setLeaving(false)}
+ }
  const query=useQuery({queryKey:['family'],queryFn:async()=>{
  try{const data=await api<FamilyDashboardResponse>('family/dashboard');return {...data,demo:false}}
- catch(e){if(e instanceof ApiError&&[401,404].includes(e.status)&&!sessionStorage.getItem('kinwell-family'))return {patients:familySample(),demo:true,pollingIntervalMs:0};throw e}
+ catch(e){if(e instanceof ApiError&&e.status===401&&!sessionStorage.getItem('kinwell-family'))return {patients:familySample(),demo:true,pollingIntervalMs:0};throw e}
  },retry:false,refetchInterval:q=>q.state.data?.pollingIntervalMs||false})
  const patients=query.data?.patients||[]
  const person=patients.find(p=>p.membershipId===chosen)||patients[0]
- return <><header className="row spread"><Brand/><div className="row"><span className="badge row"><LockKeyhole size={18}/>Read only</span>{query.data&&!query.data.demo&&<Button variant="outline" size="sm" onClick={async()=>{await api('family/session/logout',{}).catch(()=>{});sessionStorage.removeItem('kinwell-family');location.reload()}}><LogOut size={16}/>Leave</Button>}</div></header>
+ return <><header className="row spread"><Brand/><div className="row"><span className="badge row"><LockKeyhole size={18}/>Read only</span>{query.data&&!query.data.demo&&<Button variant="outline" size="sm" disabled={leaving} onClick={leave}><LogOut size={16}/>Leave</Button>}</div></header>
  <h1>Family dashboard</h1>
+ {leaveError&&<p role="alert">You are still connected. Check your connection and choose Leave again.</p>}
  {query.isLoading?<p>Loading shared care…</p>:query.isError?<div className="surface stack"><p>Shared care is unavailable. The link may have expired.</p><Button onClick={()=>query.refetch()}>Try again</Button></div>:<>
  {query.data?.demo&&<p>Sample family · Open a shared link to connect a family member.</p>}
  <div className="row flex-wrap">{patients.map(p=><Button key={p.membershipId} aria-pressed={p===person} variant={p===person?'default':'outline'} onClick={()=>choose(p.membershipId)}>{p.patientDisplayName}</Button>)}</div>
