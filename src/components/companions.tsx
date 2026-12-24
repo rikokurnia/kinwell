@@ -22,14 +22,16 @@ export function Heading({id,open}:{id:AgentId;open?:()=>void}){
  return open?<button className="companion-heading row" onClick={open}>{content}<ChevronRight className="ml-auto"/></button>:<div className="companion-heading row">{content}</div>
 }
 type Item={id:string;title:string;completed:boolean;scheduledLabel?:string}
-export function Tasks({title,items,toggle,mode='linear'}:{title:string;items:Item[];toggle:(t:Item)=>void;mode?:'linear'|'ring'|'steps'}){
+export function Tasks({title,items,toggle,editor,mode='linear'}:{title:string;items:Item[];toggle:(t:Item)=>void;editor?:(id:string)=>React.ReactNode;mode?:'linear'|'ring'|'steps'}){
  const {busy}=useCare()
  const done=count(items)
  const pct=(100*done/(items.length||1))+'%'
  return <div className={'tasks mode-'+mode}><div className="row spread"><h3>{title}</h3>
  {mode==='steps'?<IconArt id="capsule" size={66}/>:<div className="row progress"><span style={mode==='ring'?{background:'conic-gradient(#ff922a calc('+pct+' * var(--completion)),#f1ede9 0)'}:{}}>{mode==='linear'&&<motion.i initial={{width:0}} animate={{width:pct}} transition={{duration:1,delay:.32}}/>}</span>{done}/{items.length}</div>}</div>
  {mode==='steps'&&<div className="row progress">{items.map(t=><span key={t.id} className={t.completed?'filled':''}/>)}{done}/{items.length}</div>}
- <div className="checks">{items.map(t=><label key={t.id} className="row"><input type="checkbox" checked={t.completed} disabled={busy} onChange={()=>toggle(t)}/><span className="box">{t.completed&&<Check/>}</span><span className="grow">{t.title}</span>{t.scheduledLabel&&<span>{t.scheduledLabel}</span>}</label>)}</div>
+ <div className="checks">{items.map(t=>{const checkbox=<label key={t.id} className="row"><input type="checkbox" checked={t.completed} disabled={busy} onChange={()=>toggle(t)}/><span className="box">{t.completed&&<Check/>}</span><span className="grow">{t.title}</span>{t.scheduledLabel&&<span>{t.scheduledLabel}</span>}</label>
+ return editor?<div className="task-row" key={t.id}>{checkbox}{editor(t.id)}</div>:checkbox
+ })}</div>
  {!items.length&&<p>No tasks yet.</p>}</div>
 }
 export function Modal({title,trigger,children,open,onOpenChange}:{title:string;trigger?:React.ReactNode;children:React.ReactNode;open?:boolean;onOpenChange?:(open:boolean)=>void}){

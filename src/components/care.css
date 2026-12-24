@@ -18,3 +18,14 @@
 .phone-settings {gap:2px}
 .phone-settings .round {width:42px;height:44px}
 @media(max-width:359px){.phone-head .kinavi-logo{width:70px}.phone-settings .profile{gap:3px}}
+
+.kin .task-row {display:flex;align-items:center;gap:6px;padding:2px 0}
+.kin .task-row+.task-row {border-top:1px solid #e2e7f2}
+.kin .task-row label {flex:1;min-width:0;overflow-wrap:anywhere;min-height:44px}
+.kin .task-row .round {height:44px;width:44px;color:#455778}
+.kin .danger {background:#b4263d;color:white}
+.kin .remove-task {color:#af193e}
+.kin .history-row {padding:14px 0;overflow-wrap:anywhere;line-height:1.5}
+.kin .history-row+.history-row {border-top:1px solid #e2e7f2}
+.kin .history-row small {display:block;color:#51627b}
+.kin .history-list {max-height:58dvh;overflow:auto}
