@@ -1,0 +1,939 @@
+.kin.sky {
+  --ink: #18223e;
+  --blue: #344fea;
+  --line: #e9edf5;
+  --shadow: 0 4px 14px #21376008, 0 1px 3px #233c6010;
+  background:
+    radial-gradient(ellipse at 7% 8%, #e7f1ff, transparent 47%),
+    linear-gradient(130deg, #f6f8fd, #f6f7ff 65%, #eefaf8);
+  font-size: clamp(14px, min(0.97vw, 1.71vh), 16px);
+  font-weight: 490;
+  letter-spacing: -0.014em;
+}
+.kinavi-logo {
+  width: 103px;
+  height: auto;
+  display: block;
+}
+.onboard .kinavi-logo {
+  width: 145px;
+}
+.kin .dashboard {
+  max-width: 1580px;
+  --gap: 0.65em;
+}
+.kin .dashboard :is(h1, h2, h3) {
+  font-weight: 725;
+  letter-spacing: -0.035em;
+}
+.kin .dashboard b {
+  font-weight: 650;
+}
+.kin .dashboard svg.lucide {
+  stroke-width: 1.95;
+}
+.kin .topbar.panel {
+  border-radius: 0 0 22px 22px;
+  background: #ffffffed;
+  height: 4.25em;
+  padding: 0 2em;
+  gap: 1.3em;
+}
+.topbar .profile {
+  font-size: 1em;
+  gap: 0.8em;
+}
+.topbar .avatar {
+  width: 2.65em;
+}
+.topbar .bell svg {
+  width: 21px;
+}
+.kin .topbar .soft,
+.kin .title .soft {
+  border-radius: 13px;
+  padding: 0.65em 1em;
+  font-size: 0.96em;
+  gap: 0.6em;
+  background: #eaf0ff;
+}
+.kin .title .soft {
+  background: white;
+  box-shadow: var(--shadow);
+}
+.kin .title {
+  justify-content: space-between;
+  margin: 0 0 0.95em;
+  gap: 0.5em;
+}
+.kin .title h1 {
+  font-size: 1.86em;
+}
+.kin .team-title {
+  font-size: 1.32em;
+  margin: 1.1em 0 0.65em;
+}
+.kin .team {
+  gap: 1em;
+  margin: 0;
+}
+.tracker {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1em;
+}
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  border-radius: 1.45em;
+  text-align: left;
+  padding: 1em 1.15em 0.85em;
+  height: 9.65em;
+  background: linear-gradient(120deg, var(--light), var(--tone));
+  position: relative;
+  box-shadow:
+    inset 0 1px 0 #ffffff79,
+    0 2px 5px #263c6b06;
+}
+.daily {
+  --accent: #3455df;
+  --light: #d6eaff;
+  --tone: #c1d9ff;
+}
+.stat.pulse {
+  --accent: #ed5469;
+  --light: #ffe9e8;
+  --tone: #ffdbdb;
+}
+.stat.sleep {
+  --accent: #8150df;
+  --light: #f1e9ff;
+  --tone: #e5d9ff;
+}
+.stat.walks {
+  --accent: #0a9c80;
+  --light: #dbf9ef;
+  --tone: #bff3e2;
+}
+.stat > span {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  font-size: 0.98em;
+  font-weight: 630;
+}
+.stat > span svg {
+  color: var(--accent);
+  width: 2em;
+  height: 2em;
+  padding: 0.38em;
+  background: #ffffffb5;
+  border-radius: 50%;
+}
+.kin .stat strong,
+.bp-reading strong {
+  font-size: 1.8em;
+  line-height: 1.1;
+  letter-spacing: -0.05em;
+  font-weight: 710;
+  font-variant-numeric: tabular-nums;
+}
+.kin .stat strong small {
+  display: inline;
+  font-size: 0.53em;
+  font-weight: 550;
+  letter-spacing: 0;
+}
+.trend {
+  height: 2.95em;
+  color: var(--accent);
+  margin: 0 -0.3em;
+  pointer-events: none;
+}
+.trend svg,
+.bpchart svg {
+  overflow: visible;
+}
+.daily-content {
+  display: flex;
+  gap: 0.5em;
+  align-items: center;
+  justify-content: space-between;
+  height: 5.55em;
+}
+.daily-content strong {
+  font-size: 2.17em !important;
+}
+.kin .daily-content small {
+  font-weight: 550;
+  margin-top: 0.22em;
+  font-size: 0.91em;
+}
+.dial {
+  width: 5.2em;
+  max-width: 46%;
+  position: relative;
+  color: var(--accent);
+}
+.dial > svg:first-child {
+  transform: rotate(-90deg);
+}
+.dial > svg:last-child {
+  position: absolute;
+  inset: 33%;
+  width: 34%;
+  height: 34%;
+  rotate: 12deg;
+}
+.kin .agent.panel {
+  border-radius: 1.6em;
+  background: #fff;
+  padding: 0 1.02em 1.08em;
+  border: 0;
+  overflow: hidden;
+  gap: 0.7em;
+}
+.milo {
+  --hue: #fff0da;
+  --wash: #fff7ee;
+  --accent: #ac530b;
+  --action: #ffdfb5;
+}
+.luna {
+  --hue: #eee5ff;
+  --wash: #f8f4ff;
+  --accent: #6940c3;
+  --action: #e4d7ff;
+}
+.nori {
+  --hue: #d6f6fb;
+  --wash: #edfbfe;
+  --accent: #006b85;
+  --action: #bff1f8;
+}
+.kin .agent .companion-heading {
+  margin: 0 -1.02em 0.12em;
+  background: linear-gradient(110deg, var(--hue), var(--wash));
+  height: 6.25em;
+  padding: 0 0.96em;
+  gap: 0.7em;
+  font-size: 1em;
+}
+.kin .agent .companion-heading .cat {
+  width: 5.75em !important;
+  margin: 0;
+}
+.kin .agent .companion-heading h2 {
+  font-size: 1.6em;
+  line-height: 1.28;
+}
+.kin .agent .companion-heading p {
+  font-size: 0.91em;
+  letter-spacing: -0.015em;
+  font-weight: 540;
+  color: #47526a;
+}
+.agent .companion-heading svg {
+  background: white;
+  border-radius: 50%;
+  width: 1.95em;
+  height: 1.95em;
+  padding: 0.38em;
+  color: var(--ink);
+  opacity: 1;
+}
+.kin .agent .surface {
+  padding: 0.25em 0;
+  background: none;
+  box-shadow: none;
+  border: 0;
+  border-radius: 0;
+}
+.kin .agent h3 {
+  font-size: 1.07em;
+}
+.kin .agent .visit {
+  gap: 1em;
+}
+.agent .visit div {
+  border: 0;
+  padding: 0;
+}
+.agent .visit .art {
+  width: 4.5em !important;
+}
+.agent .visit p,
+.agent .visit b {
+  font-weight: 520;
+  font-size: 0.91em;
+  color: #49536c;
+}
+.agent .visit h3 {
+  font-size: 1.21em;
+}
+.kin .agent .calendar {
+  background: #f8f9fc;
+  padding: 0.5em 0.32em;
+  border-radius: 14px;
+}
+.week small {
+  color: #656f86;
+  font-weight: 540;
+}
+.week button {
+  font-size: 0.92em;
+}
+.kin .week button[aria-pressed="true"] {
+  background: #ff902c;
+}
+.agent .question {
+  background: var(--wash);
+  font-size: 0.91em;
+  margin: 0;
+  color: #884414;
+  font-weight: 580;
+  padding: 0.45em 0.75em;
+}
+.kin .dashboard .checks {
+  border: 0;
+  padding: 0;
+}
+.kin .dashboard .checks label {
+  min-height: 2.32em;
+  padding: 0.28em 0;
+  font-size: 0.96em;
+  font-weight: 500;
+}
+.kin .checks label + label {
+  border-color: #f0f2f7;
+}
+.kin .box {
+  border: 1.5px solid #afbbcf;
+  border-radius: 6px;
+}
+.kin .checks input:checked + .box {
+  background: #4765ef;
+  border-color: #4765ef;
+}
+.kin .agent .action {
+  border: 0;
+  background: var(--hue);
+  color: var(--accent);
+  font-size: 1em;
+  font-weight: 660;
+  margin: auto 0 0;
+  min-height: 2.94em;
+  box-shadow: none;
+  border-radius: 14px;
+}
+.kin .agent .action svg {
+  width: 1.32em;
+  height: 1.32em;
+}
+.kin .agent .wave {
+  background: #f6f1ff;
+  padding: 0.56em 0.75em;
+  margin: 0.7em 0 1em;
+}
+.wave .play {
+  background: #8661eb;
+  box-shadow: none;
+  width: 2.6em;
+  height: 2.6em;
+}
+.wave .play svg {
+  width: 1.2em;
+}
+.kin .agent .highlights {
+  padding: 0;
+  margin-top: 0.52em;
+}
+.kin .agent .highlights button {
+  min-height: 2.04em;
+  font-weight: 510;
+}
+.agent .highlights:before,
+.agent .highlights button:before {
+  display: none;
+}
+.highlights b {
+  font-size: 0.92em;
+  background: #f3efff;
+  color: #7240c8;
+}
+.kin .agent .review {
+  padding-top: 0.68em;
+}
+.agent .review .art {
+  height: 2.45em;
+  width: 3.4em !important;
+}
+.agent .steps .progress,
+.agent .mode-steps .progress {
+  font-size: 0.88em;
+}
+.progress span {
+  height: 0.48em;
+}
+.progress .filled {
+  background: #9773ed;
+}
+.kin .pressure h3 {
+  font-size: 1.1em;
+}
+.kin .pressure select {
+  font-size: 0.86em;
+  color: #53607d;
+  background: #f2f5fb;
+  padding: 0.4em 0.6em;
+  font-weight: 550;
+}
+.bp-reading {
+  margin: 0.3em 0;
+  color: #68758d;
+  font-size: 0.95em;
+}
+.bp-reading strong {
+  color: var(--ink);
+  font-size: 1.55em;
+}
+.kin .agent .bpchart {
+  height: clamp(100px, 14vh, 148px);
+  font-size: 11px;
+}
+.kin .bpchart text {
+  fill: #727e95;
+  font-weight: 500;
+}
+.bp-hint {
+  padding: 7px 12px;
+  font-size: 13px;
+  color: white;
+  background: #1b2746;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+.legend {
+  font-weight: 500;
+  color: #51617b;
+  gap: 0.45em;
+}
+.legend i {
+  background: #4766ef;
+  width: 0.8em;
+  height: 0.8em;
+}
+.legend i + i {
+  background: #1ab79a;
+}
+.kin .agent.nori .stack.grow {
+  border-top: 1px solid var(--line);
+  padding-top: 0.8em;
+  margin-top: auto;
+  flex-grow: 0;
+}
+.kin .agent.nori .checks label {
+  min-height: 2.7em;
+}
+.kin .dashboard .chat.panel {
+  border: 0;
+  background: white;
+  padding: 1.18em;
+  gap: 0.86em;
+  border-radius: 1.6em;
+}
+.chat header h2 {
+  font-size: 1.4em;
+}
+.chat header .round {
+  background: #f4f6fa;
+  width: 2.22em;
+  height: 2.22em;
+}
+.chat header svg {
+  width: 1.25em;
+}
+.kin .switcher {
+  padding: 0.26em;
+  border: 0;
+  border-radius: 1.25em;
+  background: #f5f7fb;
+  gap: 0.25em;
+}
+.kin .switcher .cat {
+  width: 3.85em !important;
+}
+.switcher button {
+  font-size: 0.95em;
+}
+.switcher .selection {
+  background: white;
+  border: none;
+  box-shadow: var(--shadow);
+}
+.chat-name {
+  font-size: 1em;
+  color: #69738a;
+}
+.chat-name strong {
+  color: var(--ink);
+}
+.kin .bubble {
+  background: #f0f4fa;
+  padding: 0.78em 0.95em;
+  line-height: 1.42;
+  font-size: 1em;
+}
+.kin .mine .bubble,
+.kin .composer .primary {
+  background: #3956ed;
+}
+.messages > .badge {
+  background: none;
+  color: #6c7990;
+  font-size: 0.82em;
+  font-weight: 540;
+}
+.chat-chart {
+  background: #f5efff;
+  padding: 1em 1.15em 2.1em;
+}
+.chat-chart .bars {
+  height: 3.65em;
+}
+.chat-chart .bars i {
+  background: #a580ee;
+  border-radius: 10px;
+}
+.composer > div {
+  background: #f5f7fb;
+  border-color: transparent;
+  box-shadow: none;
+}
+.kin .composer input:not([type="range"], [type="checkbox"]) {
+  font-size: 1em;
+}
+.kin .chat .messages {
+  gap: 1em;
+}
+.kin .chat .message .cat {
+  width: 2.35em !important;
+}
+@media (hover: hover) {
+  .tracker button:hover,
+  .team-row:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 16px #22356614;
+  }
+  .kin .agent .action:hover {
+    background: var(--action);
+  }
+  .kin .agent .visit:hover,
+  .kin .agent .highlights button:hover {
+    color: var(--accent);
+  }
+}
+@media (min-width: 1050px) {
+  .dashboard .workspace {
+    padding: 1.35em 1.7em;
+    gap: 1.35em;
+    grid-template-columns: minmax(0, 1fr) clamp(288px, 24.5%, 365px);
+  }
+  .dashboard.closed .workspace {
+    grid-template-columns: 100%;
+  }
+  .dashboard .chat.panel {
+    top: 1.2em;
+    height: calc(100dvh - 7em);
+    max-height: 60em;
+  }
+  .dashboard .agent {
+    min-height: 0;
+  }
+}
+@media (min-width: 1050px) and (max-width: 1240px) {
+  .dashboard .workspace {
+    padding: 1em;
+    gap: 0.75em;
+  }
+  .kin .team,
+  .tracker {
+    gap: 0.68em;
+  }
+  .kin .agent.panel {
+    padding-inline: 0.75em;
+  }
+  .kin .agent .companion-heading {
+    margin-inline: -0.75em;
+    gap: 0.42em;
+    padding-inline: 0.55em;
+  }
+  .kin .agent .companion-heading .cat {
+    width: 4.75em !important;
+  }
+  .kin .agent .companion-heading svg {
+    display: none;
+  }
+  .stat {
+    padding: 0.85em;
+  }
+  .daily-content strong {
+    font-size: 1.8em !important;
+  }
+  .progress span {
+    max-width: 4em;
+  }
+}
+@media (min-width: 1050px) and (max-height: 869px) {
+  .kin .dashboard .workspace {
+    padding-block: 0.8em;
+  }
+  .kin .topbar.panel {
+    height: 3.7em;
+  }
+  .kin .topbar .kinavi-logo {
+    width: 90px;
+  }
+  .kin .title {
+    margin-bottom: 0.58em;
+  }
+  .kin .team-title {
+    margin: 0.68em 0 0.5em;
+  }
+  .stat {
+    height: 8em;
+    padding: 0.62em 1em;
+  }
+  .trend {
+    height: 2.16em;
+  }
+  .kin .agent .companion-heading {
+    height: 5.3em;
+  }
+  .kin .agent .companion-heading .cat {
+    width: 5.05em !important;
+  }
+  .kin .agent.panel {
+    gap: 0.43em;
+    padding-bottom: 0.8em;
+  }
+  .kin .agent .checks label {
+    min-height: 2em;
+  }
+  .kin .agent.nori .checks label {
+    min-height: 2.28em;
+  }
+  .kin .agent .wave {
+    margin: 0.42em 0 0.62em;
+    padding: 0.3em 0.6em;
+  }
+  .kin .agent .highlights button {
+    min-height: 1.73em;
+  }
+  .kin .agent .review {
+    padding-top: 0.35em;
+  }
+  .kin .agent .visit .art {
+    width: 4em !important;
+  }
+  .kin .agent .action {
+    min-height: 2.6em;
+  }
+  .kin .agent .bpchart {
+    height: 92px;
+  }
+  .dashboard .chat.panel {
+    height: calc(100dvh - 5.3em);
+  }
+  .kin .dashboard .chat.panel,
+  .kin .chat .messages {
+    gap: 0.65em;
+  }
+  .kin .bubble {
+    padding: 0.62em 0.85em;
+  }
+}
+@media (max-width: 1049px) {
+  .kin.sky {
+    font-size: clamp(15px, 3.85vw, 17px);
+  }
+  .dashboard .workspace {
+    padding: 1em;
+  }
+  .phone-head {
+    margin-bottom: 1.35em;
+  }
+  .phone-head .kinavi-logo,
+  .inbox .kinavi-logo {
+    width: 94px;
+  }
+  .phone-head .profile {
+    flex-direction: row-reverse;
+  }
+  .kin .title h1 {
+    font-size: 1.55em;
+  }
+  .kin .title {
+    margin-bottom: 0.75em;
+  }
+  .kin .title .round {
+    width: 2.5em;
+    height: 2.5em;
+  }
+  .tracker {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.7em;
+  }
+  .stat {
+    height: 8.75em;
+    padding: 0.8em 1em;
+    border-radius: 1.4em;
+  }
+  .trend {
+    height: 2.6em;
+  }
+  .stat > span {
+    font-size: 0.93em;
+  }
+  .kin .stat strong {
+    font-size: 1.58em;
+  }
+  .daily-content strong {
+    font-size: 1.82em !important;
+  }
+  .daily-content {
+    height: 4.75em;
+    gap: 0.1em;
+  }
+  .daily-content small {
+    font-size: 0.78em !important;
+  }
+  .kin .team {
+    gap: 0.7em;
+  }
+  .kin .team-row.panel {
+    background: linear-gradient(95deg, var(--hue), white 52%);
+    border: 0;
+    padding: 0.45em 0.85em;
+    gap: 0.8em;
+    min-height: 4.65em;
+    border-radius: 1.25em;
+  }
+  .kin .team-row .cat {
+    width: 4.4em !important;
+  }
+  .kin .team-row h3 {
+    font-size: 1.25em;
+    margin-bottom: 0.14em;
+  }
+  .kin .team-row div {
+    font-size: 0.96em;
+  }
+  .kin .tabs.panel {
+    width: min(calc(100% - 2em), 610px);
+    padding: 0.45em;
+    font-size: 0.96em;
+  }
+  .kin .tabs button {
+    padding: 0.3em;
+    border-radius: 3em;
+    flex-direction: row;
+    justify-content: center;
+    gap: 0.45em;
+    min-height: 3.1em;
+  }
+  .kin .tabs button[aria-pressed="true"] {
+    background: #eaf0ff;
+  }
+  .kin .tabs svg {
+    width: 1.42em;
+    height: 1.42em;
+  }
+  .kin .dashboard .chat.panel {
+    gap: 0.56em;
+    height: calc(100dvh - var(--nav) - 1em);
+    padding: 0.85em;
+  }
+  .kin .composer input:not([type="range"], [type="checkbox"]) {
+    font-size: 16px;
+  }
+  .kin .focus-wrap .companion-heading h2 {
+    font-size: 2em;
+  }
+  .kin .focus-wrap .companion-heading .cat {
+    width: 7.5em !important;
+  }
+  .kin .focus-wrap .companion-heading p {
+    font-size: 1em;
+  }
+  .kin .focus-grid .checks label {
+    min-height: 2.85em;
+  }
+  .kin .inbox .avatar {
+    width: 2.65em;
+  }
+  .kin .inbox h1 {
+    font-size: 1.7em;
+  }
+  .kin .inbox .thread {
+    min-height: 6.6em;
+  }
+}
+@media (max-width: 360px) {
+  .dashboard .workspace {
+    padding: 0.75em;
+  }
+  .stat {
+    padding: 0.7em;
+    height: 8em;
+  }
+  .daily-content strong {
+    font-size: 1.55em !important;
+  }
+  .stat > span {
+    font-size: 0.87em;
+  }
+  .kin .team-row .cat {
+    width: 3.65em !important;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .topbar,
+  .phone-head,
+  .title,
+  .family,
+  .onboard,
+  .chat.panel,
+  .team-row,
+  .stat {
+    animation: arrive 0.52s cubic-bezier(0.22, 0.7, 0.3, 1) both;
+  }
+  .stat:nth-child(2),
+  .team-row:nth-child(1) {
+    animation-delay: 0.06s;
+  }
+  .stat:nth-child(3),
+  .team-row:nth-child(2) {
+    animation-delay: 0.12s;
+  }
+  .stat:nth-child(4),
+  .team-row:nth-child(3) {
+    animation-delay: 0.18s;
+  }
+  .mode-ring .progress span {
+    animation: ring-start 1.15s ease-out both;
+  }
+  .mode-steps .filled {
+    animation: grow-check 0.85s 0.2s ease-out both;
+    transform-origin: left;
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes grow-check {
+  from {
+    scale: 0 1;
+  }
+  to {
+    scale: 1 1;
+  }
+}
+@property --completion {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+@keyframes ring-start {
+  from {
+    --completion: 0;
+  }
+  to {
+    --completion: 1;
+  }
+}
+.reading-list {
+  max-height: 30dvh;
+  overflow: auto;
+}
+.kin .wave input[type="range"] {
+  height: 5px;
+  border: 0;
+  appearance: none;
+  background: #d6c8f4;
+  border-radius: 8px;
+}
+.wave input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  background: #8861ed;
+  border-radius: 50%;
+  width: 13px;
+  height: 13px;
+}
+.kin .agent .review .checks {
+  margin-top: 0.1em;
+}
+@media (min-width: 1050px) and (max-height: 805px) {
+  .kin .team-title {
+    margin: 0.5em 0;
+  }
+  .kin .agent .wave {
+    padding: 0.22em 0.55em;
+    margin: 0.34em 0 0.42em;
+  }
+  .kin .agent .highlights {
+    margin-top: 0.25em;
+  }
+  .kin .agent .review .art {
+    height: 2.1em;
+  }
+  .kin .agent .mode-steps .checks label {
+    min-height: 1.9em;
+  }
+  .kin .agent .companion-heading {
+    height: 5em;
+  }
+  .kin .agent .companion-heading .cat {
+    width: 4.8em !important;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wave .min-w-0 {
+    animation: draw-wave 1.15s ease-out both;
+  }
+}
+@keyframes draw-wave {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@media (min-width: 1050px) and (max-height: 770px) {
+  .kin .dashboard .workspace {
+    padding-block: 0.55em;
+  }
+  .kin .agent.panel {
+    gap: 0.32em;
+  }
+  .kin .agent .surface {
+    padding-block: 0.1em;
+  }
+  .kin .agent .calendar {
+    padding-block: 0.35em;
+  }
+  .kin .dashboard .chat.panel {
+    height: calc(100dvh - 4.8em);
+  }
+}

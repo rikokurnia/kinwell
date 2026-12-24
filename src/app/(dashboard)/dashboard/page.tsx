@@ -32,6 +32,7 @@ export default function Dashboard(){
  const [voice,talk]=useState(false)
  const [dayOpen,agenda]=useState(false)
  const date=new Date()
+ const greeting=date.getHours()<12?'Good morning':date.getHours()<17?'Good afternoon':'Good evening'
  const next=care.visits[0],task=care.tasks.find(t=>!t.completed)
  const subtitles={milo:next?'Next visit '+when(next.scheduledAt).replace('Tomorrow','tomorrow'):'Plan your next visit',luna:care.sessions.length?care.sessions.length+' saved visit'+(care.sessions.length>1?'s':''):'Start a consultation',nori:task?task.title+' at '+task.scheduledLabel:'View today’s routine'}
  useEffect(()=>{if(!care.person.onboardingCompleted&&!care.demo)router.replace('/onboarding')},[care,router])
@@ -42,21 +43,22 @@ export default function Dashboard(){
  const home=desktop||tab==='overview'
  const viewingChat=desktop?panel:!home&&thread
  return <div className={'dashboard '+(panel?'':'closed')+' '+(detail&&home?'detail '+detail:'')}>
- {desktop&&<header className="topbar panel row"><button aria-label="Kinwell overview" onClick={()=>go()}><Brand/></button><i/>{profile}
+ {desktop&&<header className="topbar panel row"><button aria-label="Kinavi overview" onClick={()=>go()}><Brand/></button><i/>{profile}
  <span className="ml-auto">{date.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</span>
  <i/><Button size="icon" variant="ghost" aria-label="Reminders" className="bell" onClick={()=>agenda(true)}><Bell/>{task&&<span/>}</Button>
  <i/><Button asChild variant="soft" size="sm"><a href="/family"><Users/>Family mode</a></Button>
  {!panel&&<Button size="sm" onClick={()=>message(chat)}><MessageCircle/>Messages</Button>}</header>}
  <div className="workspace">
  {home?<main>
- {!detail?<><div className="title row"><h1>{desktop?'Health overview':'Overview'}</h1>
- {desktop?<Button variant="soft" size="sm" onClick={()=>agenda(true)}>Today<ChevronDown/></Button>:<Button size="icon" variant="ghost" aria-label="Visit calendar" onClick={()=>go('milo')}><CalendarDays/></Button>}</div>
+ {!detail?<>{!desktop&&<header className="phone-head row spread"><Brand/>{profile}</header>}
+ <div className="title row"><h1>{greeting}, {care.person.preferredName}!</h1>
+ {desktop?<Button variant="soft" size="sm" onClick={()=>agenda(true)}><CalendarDays/>Today<ChevronDown/></Button>:<Button size="icon" variant="ghost" aria-label="Visit calendar" onClick={()=>go('milo')}><CalendarDays/></Button>}</div>
  <Metrics open={()=>go('nori')}/>
- {!desktop&&<h2 className="team-title">Your care team</h2>}
+ <h2 className="team-title">Your care team</h2>
  <div className="team">{agents.map((id,i)=>{
  const Card=cards[id]
- return desktop?<motion.section initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={{delay:i*.065}} key={id} className={'agent panel '+id}>
- <Heading id={id} open={()=>go(id)}/><Card open={()=>go(id)}/></motion.section>:<button className="team-row row panel" key={id} onClick={()=>go(id)}><Cat id={id} size={80}/><div><h3>{companions[id].name}</h3>{subtitles[id]}</div><ChevronRight className="ml-auto"/></button>
+ return desktop?<motion.section initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={{delay:.15+i*.085,duration:.45}} key={id} className={'agent panel '+id}>
+ <Heading id={id} open={()=>go(id)}/><Card open={()=>go(id)}/></motion.section>:<button className={"team-row row panel "+id} key={id} onClick={()=>go(id)}><Cat id={id} size={80}/><div><h3>{companions[id].name}</h3>{subtitles[id]}</div><ChevronRight className="ml-auto"/></button>
  })}</div></>:<motion.div key={detail} initial={{opacity:0,y:6}} animate={{opacity:1,y:0}} className="focus-wrap">
  <div className="row spread back"><button className="row" onClick={()=>go()}><ChevronLeft/>Overview</button><Button size="icon" variant="ghost" aria-label={'Chat with '+companions[detail].name} onClick={()=>message(detail)}><MessageSquare/></Button></div>
  <Heading id={detail}/><div className="focus-grid">{detail==='milo'?<Milo full open={()=>agenda(true)}/>:detail==='luna'?<Luna full open={()=>go()}/>:<Nori full open={()=>go()}/>}</div></motion.div>}
