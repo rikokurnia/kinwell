@@ -2,7 +2,7 @@ import {TaskEditor} from './task-editor'
 import {useQueryClient} from '@tanstack/react-query'
 import type {Care} from '@/lib/api-client/models'
 import { useState } from "react"
-import {CalendarPlus,MapPin,MessageCircle,Plus,Sparkles,ChevronLeft,ChevronRight} from "lucide-react"
+import {History,CalendarPlus,MapPin,MessageCircle,Plus,Sparkles,ChevronLeft,ChevronRight} from "lucide-react"
 import {useCare} from "@/hooks/use-care"
 import {day,dateKey,uid,when, type Visit} from "@/lib/api-client/models"
 import {sampleVisit} from "@/lib/api-client/sample"
@@ -26,6 +26,7 @@ function Calendar({visit,pick,full,add}:{visit?:Visit;pick:(id:string)=>void;ful
 export function Milo({full=false,open}:{full?:boolean;open:()=>void}){
  const {care,change,busy}=useCare()
  const client=useQueryClient()
+ const [history,setHistory]=useState(false)
  const [id,pick]=useState('')
  const [month,expand]=useState(false)
  const [form,setForm]=useState('')
@@ -53,7 +54,24 @@ export function Milo({full=false,open}:{full?:boolean;open:()=>void}){
  {visit?<button className="surface visit row" onClick={open}><IconArt id="calendar" size={102}/><div><h3>{visit.specialty}</h3><b>{when(visit.scheduledAt)}</b><p className="row"><MapPin/>{visit.doctorName}</p>{full&&visit.location&&<p>{visit.location}</p>}</div></button>:<p className="surface">No upcoming visits.</p>}
  <Calendar key={visit?.id} visit={visit} pick={pick} full={full&&month} add={add}/>
  {full&&<Button size="sm" variant="soft" onClick={()=>expand(!month)}>{month?'Show week':'View full calendar'}</Button>}
- {full&&<><Button onClick={()=>add(dateKey(day(1)))}><CalendarPlus/>Schedule a visit</Button><details className="surface history"><summary>Upcoming visits ({care.visits.length})</summary>{care.visits.map(v=><button key={v.id} className="row spread list-item" onClick={()=>pick(v.id)} aria-pressed={v===visit}><span>{v.specialty}<small>{v.doctorName}</small></span>{when(v.scheduledAt)}</button>)}{care.pastVisits.length>0&&<><small className="mt-2 font-semibold">Past visits</small>{care.pastVisits.slice(0,5).map(v=><div key={v.id} className="row spread list-item"><span>{v.specialty}<small>{v.doctorName}</small></span>{when(v.scheduledAt)}</div>)}</>}</details></>}
+ {full&&<><Button onClick={()=>add(dateKey(day(1)))}><CalendarPlus/>Schedule a visit</Button>
+ <Modal open={history} onOpenChange={setHistory} title="Visit history" trigger={<Button variant="soft"><History/>Visit history</Button>}>
+  <div className="history-list stack">
+   <h3>Upcoming visits</h3>
+   {!care.visits.length&&<p>No upcoming visits.</p>}
+   {care.visits.map(v=><button key={v.id} className="row spread list-item" onClick={()=>{pick(v.id);setHistory(false)}} aria-pressed={v===visit}>
+    <span>{v.specialty}<small>{v.doctorName}</small></span>{when(v.scheduledAt)}
+   </button>)}
+   <h3>Past visits</h3>
+   {!care.pastVisits.length&&<p>Completed and cancelled visits will appear here.</p>}
+   {care.pastVisits.map(v=><details className="history-row" key={v.id}>
+    <summary>{v.specialty} · {when(v.scheduledAt)}</summary>
+    <p>{v.doctorName} · {v.status||'Past visit'}</p>
+    {v.prepTasks?.map(t=><p key={t.id}>{t.completed?'Done':'Open'} · {t.title}</p>)}
+    {v.doctorQuestions?.map(q=><p key={q.id}>{q.question}</p>)}
+   </details>)}
+  </div>
+ </Modal></>}
  </div>
  {visit?<div className="stack grow">
  <div className="surface grow"><Tasks editor={full?editPrep:undefined} title="Visit checklist" items={tasks} mode="ring" toggle={t=>change(path+'/tasks/'+t.id,{completed:!t.completed},c=>{c.visits.find(v=>v.id===visit.id)!.prepTasks!.find(i=>i.id===t.id)!.completed=!t.completed},'PATCH','')}/>

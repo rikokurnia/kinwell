@@ -8,6 +8,7 @@ export const companions = {
 export const agents=Object.keys(companions) as AgentId[]
 export type Task=Pick<RoutineTask,'id'|'title'|'completed'|'scheduledLabel'|'category'>&{scheduledTime?:string}
 export type Visit=Pick<Appointment,'id'|'specialty'|'scheduledAt'|'doctorName'|'location'> & {
+ status?:Appointment['status']
  prepTasks?:Pick<PrepTask,'id'|'title'|'completed'>[]
  doctorQuestions?:(Pick<DoctorQuestion,'id'|'question'|'asked'>&{rationale?:string|null;sourceAgentId?:AgentId|null})[]
 }
