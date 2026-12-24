@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 export const metadata = {
+  appleWebApp: { title: "Kinavi" },
   applicationName: "Kinavi",
   title: "Kinavi",
   description: "Plan appointments, review visits and keep up with daily care with Kinavi.",
