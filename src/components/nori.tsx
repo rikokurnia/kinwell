@@ -1,3 +1,4 @@
+import {TaskEditor} from './task-editor'
 import dynamic from 'next/dynamic'
 import {useState} from 'react'
 import {ArrowRight,Mic,Plus} from 'lucide-react'
@@ -72,18 +73,37 @@ export function Nori({full=false,open}:{full?:boolean;open:()=>void}){
  const {care,change,busy}=useCare()
  const [range,setRange]=useState(7)
  const [check,show]=useState(false)
- const [reminder,setReminder]=useState(false)
+ const [reminder,setReminder]=useState<'medication'|'follow_up'>()
  const {tasks,charts}=care
+ function editRoutine(id:string){
+  const task=tasks.find(t=>t.id===id)!
+  return <TaskEditor title={task.title} scheduledTime={task.scheduledTime} save={values=>{
+   const scheduledTime=values?.scheduledTime
+   const update=values&&{
+    title:values.title,
+    scheduledTime,
+    scheduledLabel:scheduledTime?time(dateKey(day())+'T'+scheduledTime):task.scheduledLabel
+   }
+   return change('nori/tasks/'+id,update||undefined,c=>{
+    const index=c.tasks.findIndex(t=>t.id===id)
+    if(index<0)return
+    if(update)Object.assign(c.tasks[index],update)
+    else c.tasks.splice(index,1)
+   },values?'PATCH':'DELETE',values?'Routine updated':'Task removed')
+  }}/>
+ }
  return <>
  <div className="stack"><Pressure bp={charts.bloodPressure} range={range} setRange={setRange}/>
  {full&&<><SleepStrip charts={charts}/><details className="surface history"><summary>Blood pressure history</summary>{charts.bloodPressure.points.slice(-range).reverse().map(p=><div className="row spread list-item" key={p.date}>{shortDate(p.date+'T12:00')}<b>{p.systolic}/{p.diastolic} mmHg</b></div>)}</details></>}</div>
- <div className="stack grow"><div className="surface grow"><Tasks title="Today’s routine" items={tasks} toggle={t=>change('nori/tasks/'+t.id,{completed:!t.completed},c=>{c.tasks.find(v=>v.id===t.id)!.completed=!t.completed},'PATCH','')}/>
- {full&&<Button variant="ghost" size="sm" onClick={()=>setReminder(true)}><Plus/>Medication reminder</Button>}</div>
+ <div className="stack grow"><div className="surface grow"><Tasks editor={full?editRoutine:undefined} title="Today’s routine" items={tasks} toggle={t=>change('nori/tasks/'+t.id,{completed:!t.completed},c=>{c.tasks.find(v=>v.id===t.id)!.completed=!t.completed},'PATCH','')}/>
+ {full&&<div className="row flex-wrap">
+ <Button variant="ghost" size="sm" onClick={()=>setReminder('follow_up')}><Plus/>Add task</Button>
+ <Button variant="soft" size="sm" onClick={()=>setReminder('medication')}><Plus/>Medication reminder</Button></div>}</div>
  {full?<><Button onClick={()=>show(true)}><Mic/>Start voice check-in</Button>
  <div className="surface"><h3>Recent check-ins</h3>{care.checks.length?care.checks.map(c=><div className="list-item" key={c.id}><b>{shortDate(c.createdAt)} · {time(c.createdAt)} · {c.mood}</b><p>{c.summary||c.notes}</p></div>):<p>No check-ins yet.</p>}</div></>:<Button onClick={open}>View check-ins<ArrowRight/></Button>}</div>
  <Modal title="Daily check-in" open={check} onOpenChange={show}><CheckIn close={()=>show(false)}/></Modal>
- <Modal title="Medication reminder" open={reminder} onOpenChange={setReminder}><form className="stack" onSubmit={async e=>{
+ <Modal title={reminder==='medication'?'Medication reminder':'Add task'} open={!!reminder} onOpenChange={v=>{if(!v)setReminder(undefined)}}><form className="stack" onSubmit={async e=>{
  e.preventDefault();const f=new FormData(e.currentTarget),title=String(f.get('title')).trim(),scheduledTime=String(f.get('time')),scheduledLabel=time(dateKey(day())+'T'+scheduledTime)
- if(title&&await change('nori/tasks',{category:'medication',title,scheduledTime,scheduledLabel},c=>{c.tasks.push({id:uid(),title,scheduledLabel,category:'medication',completed:false})}))setReminder(false)
- }}><label>Medicine<input name="title" required maxLength={200} defaultValue={care.medicines[0]}/></label><label>Time today<input type="time" name="time" required defaultValue="19:00"/></label><Button disabled={busy}>Add to routine</Button></form></Modal></>
+ if(title&&await change('nori/tasks',{category:reminder!,title,scheduledTime,scheduledLabel},c=>{c.tasks.push({id:uid(),title,scheduledTime,scheduledLabel,category:reminder!,completed:false})}))setReminder(undefined)
+ }}><label>{reminder==='medication'?'Medicine':'Task'}<input name="title" required maxLength={200} defaultValue={reminder==='medication'?care.medicines[0]:''}/></label><label>Time today<input type="time" name="time" required defaultValue="19:00"/></label><Button disabled={busy}>Add to routine</Button></form></Modal></>
 }
