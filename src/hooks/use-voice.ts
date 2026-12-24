@@ -1,69 +1,119 @@
-import {useState,useRef,useEffect} from 'react'
-import type {AudioRecording,AudioPurpose,TranscribeAudioResponse} from '@/contracts'
+import {useState, useRef, useEffect} from 'react'
+import type {AudioRecording, AudioPurpose, CreateDailyCheckInInput} from '@/contracts'
 import {api} from '@/lib/api-client/client'
+import {useCare} from './use-care'
 
-type Recognition={lang:string;start:()=>void;stop:()=>void;onresult:(e:{results:ArrayLike<ArrayLike<{transcript:string}>>})=>void;onerror:()=>void;onend:()=>void}
+export type Clip = {blob:Blob; seconds:number; url:string}
+export type VoiceDraft = Pick<CreateDailyCheckInInput,'mood'|'measurements'> & {
+  text:string
+  summary?:string
+  actionItems?:string[]
+}
+
+function audioForm(clip:Clip,purpose:AudioPurpose){
+  const data=new FormData()
+  data.set('file',clip.blob,'voice.'+(clip.blob.type.includes('mp4')?'mp4':'webm'))
+  data.set('durationSeconds',String(clip.seconds))
+  data.set('purpose',purpose)
+  return data
+}
+
+export function upload(clip:Clip,purpose:AudioPurpose){
+  return api<AudioRecording>('voice/upload',audioForm(clip,purpose))
+}
+
+export function useRecorder(purpose:AudioPurpose,onDraft:(draft:VoiceDraft)=>void){
+  const {care}=useCare()
+  const [clip,setClip]=useState<Clip>()
+  const [recording,record]=useState(false)
+  const [seconds,tick]=useState(0)
+  const [error,warn]=useState('')
+  const [pending,wait]=useState(false)
+  const [interpreting,interpret]=useState(false)
+  const mounted=useRef(false)
+  const recorder=useRef<MediaRecorder|null>(null)
+  const callback=useRef(onDraft)
+  const limit=care.demo?60:600
+  useEffect(()=>{callback.current=onDraft},[onDraft])
+  useEffect(()=>{
+    mounted.current=true
+    return ()=>{
+      mounted.current=false
+      recorder.current?.stream.getTracks().forEach(t=>t.stop())
+    }
+  },[])
+  useEffect(()=>()=>{if(clip)URL.revokeObjectURL(clip.url)},[clip])
+  useEffect(()=>{
+    if(!recording)return
+    const timer=setInterval(()=>tick(v=>v+1),1000)
+    return ()=>clearInterval(timer)
+  },[recording])
+
+  async function analyze(audio:Clip){
+    warn('')
+    interpret(true)
+    try{
+      const draft=await api<VoiceDraft>(care.demo?'voice/demo':'voice/interpret',audioForm(audio,purpose))
+      if(mounted.current)callback.current(draft)
+    }catch(e){
+      if(mounted.current)warn(e instanceof Error?e.message:'Please try recording again.')
+    }finally{
+      if(mounted.current)interpret(false)
+    }
+  }
+
+  async function toggle(){
+    if(pending||interpreting)return
+    if(recording){
+      if(recorder.current?.state==='recording')recorder.current.stop()
+      return
+    }
+    wait(true)
+    warn('')
+    let stream:MediaStream|undefined
+    try{
+      stream=await navigator.mediaDevices.getUserMedia({audio:true})
+      if(!mounted.current){stream.getTracks().forEach(t=>t.stop());return}
+      const device=new MediaRecorder(stream,{audioBitsPerSecond:32000})
+      recorder.current=device
+      const parts:Blob[]=[]
+      const start=Date.now()
+      let failed=false
+      const timer=setTimeout(()=>{
+        if(device.state==='recording')device.stop()
+      },limit*1000)
+      device.ondataavailable=e=>{if(e.data.size)parts.push(e.data)}
+      device.onerror=()=>{
+        failed=true
+        clearTimeout(timer)
+        device.stream.getTracks().forEach(t=>t.stop())
+        warn('Recording stopped unexpectedly. Please try again.')
+        record(false)
+      }
+      device.onstop=()=>{
+        clearTimeout(timer)
+        device.stream.getTracks().forEach(t=>t.stop())
+        if(!mounted.current||failed)return
+        record(false)
+        const blob=new Blob(parts,{type:device.mimeType})
+        if(!blob.size){warn('No sound was captured. Please try again.');return}
+        const audio={blob,seconds:Math.min(limit,Math.max(1,Math.round((Date.now()-start)/1000))),url:URL.createObjectURL(blob)}
+        setClip(audio)
+        void analyze(audio)
+      }
+      device.start()
+      tick(0)
+      record(true)
+    }catch{
+      stream?.getTracks().forEach(t=>t.stop())
+      warn('Microphone unavailable. Allow microphone access or type instead.')
+    }finally{wait(false)}
+  }
+  return {clip,recording,toggle,error,seconds,limit,pending:pending||interpreting,interpreting,
+    retry:()=>clip&&analyze(clip),discard:()=>{warn('');setClip(undefined)}}
+}
+
 export function useDictation(onText:(value:string)=>void){
- const ref=useRef<Recognition|null>(null)
- const [listening,listen]=useState(false)
- const [warning,warn]=useState('')
- useEffect(()=>()=>{ref.current?.stop();ref.current=null},[])
- function toggle(){
- if(listening){ref.current?.stop();return}
- const w=window as Window & {SpeechRecognition?:new()=>Recognition;webkitSpeechRecognition?:new()=>Recognition}
- const Speech=w.SpeechRecognition||w.webkitSpeechRecognition
- const unavailable=()=>{listen(false);warn('Voice input is unavailable. You can still type here.')}
- if(!Speech)return unavailable()
- try{const rec=new Speech();ref.current=rec;rec.lang='en-US';rec.onresult=e=>{if(ref.current===rec)onText(e.results[0][0].transcript)}
- rec.onerror=unavailable;rec.onend=()=>listen(false);warn('');rec.start();listen(true)}catch{unavailable()}
- }
- return {listening,toggle,warning}
-}
-export type Clip={blob:Blob;seconds:number;url:string}
-export function useRecorder(){
- const [clip,setClip]=useState<Clip>()
- const [recording,record]=useState(false)
- const [seconds,tick]=useState(0)
- const [error,warn]=useState('')
- const [pending,wait]=useState(false)
- const mounted=useRef(false)
- const ref=useRef<MediaRecorder|null>(null)
- useEffect(()=>{mounted.current=true;return ()=>{mounted.current=false;ref.current?.stream.getTracks().forEach(t=>t.stop())}},[])
- useEffect(()=>{if(!recording)return;const id=setInterval(()=>tick(v=>v+1),1000);return ()=>clearInterval(id)},[recording])
- async function toggle(){
- if(recording){ref.current?.stop();return}
- wait(true);warn('')
- let stream:MediaStream|undefined
- try{
- stream=await navigator.mediaDevices.getUserMedia({audio:true})
- if(!mounted.current){stream.getTracks().forEach(t=>t.stop());return}
- const recorder=new MediaRecorder(stream)
- ref.current=recorder
- const parts:Blob[]=[]
- const start=Date.now()
- recorder.ondataavailable=e=>{if(e.data.size)parts.push(e.data)}
- recorder.onstop=()=>{
- recorder.stream.getTracks().forEach(t=>t.stop())
- if(!mounted.current)return
- record(false)
- const blob=new Blob(parts,{type:recorder.mimeType})
- if(!blob.size){warn('No sound was captured. Please try again.');return}
- setClip({blob,seconds:Math.max(1,Math.round((Date.now()-start)/1000)),url:URL.createObjectURL(blob)})
- }
- recorder.onerror=()=>{warn('Recording stopped unexpectedly.');recorder.stream.getTracks().forEach(t=>t.stop());record(false)}
- recorder.start();tick(0);record(true)
- }catch{stream?.getTracks().forEach(t=>t.stop());warn('Microphone unavailable. Allow microphone access or enter notes below.')}
- finally{wait(false)}
- }
- return {clip,recording,toggle,error,seconds,pending}
-}
-export async function upload(clip:Clip,purpose:AudioPurpose){
- const data=new FormData()
- data.set('file',clip.blob,'voice.'+(clip.blob.type.includes('mp4')?'mp4':'webm'))
- data.set('durationSeconds',String(clip.seconds));data.set('purpose',purpose)
- return api<AudioRecording>('voice/upload',data)
-}
-export async function transcribe(clip:Clip,purpose:AudioPurpose){
- const audio=await upload(clip,purpose)
- return api<TranscribeAudioResponse>('voice/transcribe',{audioRecordingId:audio.id})
+  const mic=useRecorder('agent_voice',draft=>onText(draft.text))
+  return {listening:mic.recording,toggle:mic.toggle,warning:mic.error,pending:mic.pending,seconds:mic.seconds}
 }
