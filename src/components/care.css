@@ -6,3 +6,15 @@
 .access .cat {align-self:center}
 .access h1 {font-size:1.6em}
 .access p {color:#4a5975;line-height:1.5}
+
+.mode-options {display:grid;gap:10px}
+.mode-options button {
+  display:flex;align-items:center;gap:14px;padding:16px;border:2px solid #e2e8f4;
+  border-radius:18px;text-align:left;background:white;
+}
+.mode-options [aria-pressed=true] {background:#edf3ff;border-color:#3e5bf2;color:#2446d8}
+.mode-options span {flex:1}
+.mode-options small {display:block;color:#495872;line-height:1.4;margin-top:4px}
+.phone-settings {gap:2px}
+.phone-settings .round {width:42px;height:44px}
+@media(max-width:359px){.phone-head .kinavi-logo{width:70px}.phone-settings .profile{gap:3px}}

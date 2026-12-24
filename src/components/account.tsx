@@ -1,7 +1,7 @@
 import {useState} from 'react'
 import {createAuthClient} from 'better-auth/react'
 import {useQuery,useQueryClient} from '@tanstack/react-query'
-import {ChevronDown,Users,Copy,Share2} from 'lucide-react'
+import {Settings,ShieldCheck,Check,FlaskConical,ChevronDown,Users,Copy,Share2} from 'lucide-react'
 import type {FamilyShareLink,FamilyVisibleSection} from '@/contracts'
 import {familyInviteUrl} from '@/lib/api-client/family-url'
 import {switchMode} from '@/lib/api-client/mode'
@@ -75,5 +75,34 @@ export function Account(){
  <label className="row"><input type="checkbox" checked={profile.healthPreferences.largeTextPreferred} onChange={()=>{const largeTextPreferred=!profile.healthPreferences.largeTextPreferred;change('profile',{healthPreferences:{...profile.healthPreferences,largeTextPreferred}},c=>{c.person.healthPreferences.largeTextPreferred=largeTextPreferred},'PATCH')}}/>Larger text</label>
  {care.demo?<Button onClick={()=>set('Sign in')}>Sign in or create account</Button>:<><Button onClick={()=>set('Share with family')}><Users/>Share with family</Button><Button variant="outline" onClick={async()=>{const result=await auth.signOut();if(!result.error){query.clear();switchMode('real')}}}>Sign out</Button></>}
  <Button variant="soft" asChild><a href="/family"><Users/>Family dashboard</a></Button></div>}
+ </Modal>
+}
+
+export function CareSettings(){
+ const {care,busy,change}=useCare()
+ const preferences=care.person.healthPreferences
+ return <Modal title="Settings" trigger={
+  <Button size="icon" variant="ghost" aria-label="Settings"><Settings/></Button>
+ }>
+  <div className="stack">
+   <h3>Care mode</h3>
+   <div className="mode-options" role="group" aria-label="Care mode">
+    <button disabled={busy} aria-pressed={!care.demo} onClick={()=>care.demo&&switchMode('real')}>
+     <ShieldCheck/><span><strong>Real</strong><small>Your account, saved visits and private history</small></span>
+     {!care.demo&&<Check/>}
+    </button>
+    <button disabled={busy} aria-pressed={care.demo} onClick={()=>!care.demo&&switchMode('demo')}>
+     <FlaskConical/><span><strong>Demo</strong><small>Explore with sample data. Changes reset on refresh.</small></span>
+     {care.demo&&<Check/>}
+    </button>
+   </div>
+   <label className="row list-item"><input type="checkbox" disabled={busy}
+     checked={preferences.largeTextPreferred} onChange={()=>{
+      const largeTextPreferred=!preferences.largeTextPreferred
+      change('profile',{healthPreferences:{...preferences,largeTextPreferred}},
+       c=>{c.person.healthPreferences.largeTextPreferred=largeTextPreferred},'PATCH')
+     }}/>Larger text</label>
+   <small>Switching modes keeps your account signed in. Use your profile to sign out on a shared device.</small>
+  </div>
  </Modal>
 }

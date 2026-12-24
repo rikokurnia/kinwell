@@ -12,7 +12,7 @@ import {Luna} from '@/components/luna'
 import {Nori} from '@/components/nori'
 import {Metrics} from '@/components/metrics'
 import {Inbox,Messages} from '@/components/messages'
-import {Account} from '@/components/account'
+import {Account,CareSettings} from '@/components/account'
 import {useRouter} from 'next/navigation'
 
 const cards={milo:Milo,luna:Luna,nori:Nori}
@@ -45,12 +45,12 @@ export default function Dashboard(){
  return <div className={'dashboard '+(panel?'':'closed')+' '+(detail&&home?'detail '+detail:'')}>
  {desktop&&<header className="topbar panel row"><button aria-label="Kinavi overview" onClick={()=>go()}><Brand/></button><i/>{profile}
  <span className="ml-auto">{date.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</span>
- <i/><Button size="icon" variant="ghost" aria-label="Reminders" className="bell" onClick={()=>agenda(true)}><Bell/>{task&&<span/>}</Button>
+ <i/><Button size="icon" variant="ghost" aria-label="Reminders" className="bell" onClick={()=>agenda(true)}><Bell/>{task&&<span/>}</Button><CareSettings/>
  <i/><Button asChild variant="soft" size="sm"><a href="/family"><Users/>Family mode</a></Button>
  {!panel&&<Button size="sm" onClick={()=>message(chat)}><MessageCircle/>Messages</Button>}</header>}
  <div className="workspace">
  {home?<main>
- {!detail?<>{!desktop&&<header className="phone-head row spread"><Brand/>{profile}</header>}
+ {!detail?<>{!desktop&&<header className="phone-head row spread"><Brand/><div className="row phone-settings"><Button size="icon" variant="ghost" aria-label="Reminders" onClick={()=>agenda(true)}><Bell/></Button><CareSettings/>{profile}</div></header>}
  <div className="title row"><h1>{greeting}, {care.person.preferredName}!</h1>
  {desktop?<Button variant="soft" size="sm" onClick={()=>agenda(true)}><CalendarDays/>Today<ChevronDown/></Button>:<Button size="icon" variant="ghost" aria-label="Visit calendar" onClick={()=>go('milo')}><CalendarDays/></Button>}</div>
  <Metrics open={()=>go('nori')}/>
