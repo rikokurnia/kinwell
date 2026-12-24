@@ -655,18 +655,28 @@ export async function processConsultation(
     )
     .join("\n");
 
-  let extracted: z.infer<typeof ConsultationExtractionSchema>;
+  let extracted: z.infer<typeof ConsultationExtractionSchema> | undefined;
   if (isAiProviderConfigured()) {
     const model = getLanguageModel("luna");
-    const result = await generateObject({
-      model,
-      schema: ConsultationExtractionSchema,
-      system:
-        "You are Luna, a clinical visit scribe for an elderly healthcare companion. Extract only what is explicitly supported by the transcript. Never fabricate diagnoses, test results, or clinical clearances. Keep language warm, plain, and clear for seniors.",
-      prompt: `Consultation Title: ${existing.title}\nDoctor: ${existing.doctorName ?? "Unknown"}\nTranscript:\n${transcriptFormatted}`,
-    });
-    extracted = result.object;
-  } else {
+    for (const waitMs of [12_000, 14_000]) {
+      try {
+        const result = await generateObject({
+          model,
+          schema: ConsultationExtractionSchema,
+          abortSignal: AbortSignal.timeout(waitMs),
+          maxRetries: 0,
+          system:
+            "You are Luna, a clinical visit scribe for an elderly healthcare companion. Extract only what is explicitly supported by the transcript. Never fabricate diagnoses, test results, or clinical clearances. Keep language warm, plain, and clear for seniors.",
+          prompt: `Consultation Title: ${existing.title}\nDoctor: ${existing.doctorName ?? "Unknown"}\nTranscript:\n${transcriptFormatted}`,
+        });
+        extracted = result.object;
+        break;
+      } catch {
+        // Retry once on a stalled provider attempt before falling back.
+      }
+    }
+  }
+  if (!extracted) {
     extracted = extractStructuredWithoutLlm(
       rawSegments,
       existingMeds.map((m) => m.name)
