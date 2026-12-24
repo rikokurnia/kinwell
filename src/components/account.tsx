@@ -1,7 +1,7 @@
 import {useState} from 'react'
 import {createAuthClient} from 'better-auth/react'
 import {useQuery,useQueryClient} from '@tanstack/react-query'
-import {ChevronDown,Users,Copy} from 'lucide-react'
+import {ChevronDown,Users,Copy,Share2} from 'lucide-react'
 import type {FamilyShareLink,FamilyVisibleSection} from '@/contracts'
 import {api} from '@/lib/api-client/client'
 import {useCare} from '@/hooks/use-care'
@@ -24,11 +24,14 @@ export function Share(){
  try{const link=await api<FamilyShareLink>('family/links',{label:form.get('label'),visibleSections,expiresInHours:168});setUrl(link.shareUrl||'');query.refetch()}
  catch{warn('Could not create the link. Try again.')}finally{wait(false)}
  }}>
- <p>Anyone with this link can view the selected summaries for seven days.</p>
+ <p>Share live, read-only updates with family. Anyone with the link can view your selections for seven days without signing in. Revoke access here anytime.</p>
  <label>Link name<input name="label" required maxLength={120} placeholder="Family"/></label>
  {Object.entries(options).map(([k,label])=><label key={k} className="row"><input type="checkbox" value={k} name="sections" defaultChecked={k==='overview'}/>{label}</label>)}
  <Button disabled={busy}>Create read-only link</Button>
- {url&&<><input value={url} readOnly aria-label="Shared link"/><Button type="button" variant="soft" onClick={async()=>{try{await navigator.clipboard.writeText(url);warn('Copied')}catch{warn('Copy is unavailable.')}}}><Copy/>Copy link</Button></>}
+ {url&&<><input value={url} readOnly aria-label="Shared link"/><Button type="button" variant="soft" onClick={async()=>{try{await navigator.clipboard.writeText(url);warn('Copied')}catch{warn('Copy is unavailable.')}}}><Copy/>Copy link</Button><Button type="button" onClick={async()=>{
+ if(!navigator.share){window.open('https://wa.me/?text='+encodeURIComponent('My Kinavi care summary: '+url),'_blank','noopener,noreferrer');return}
+ try{await navigator.share({title:'Kinavi',text:'My Kinavi care summary',url})}catch(e){if(!(e instanceof Error&&e.name==='AbortError'))warn('Sharing unavailable. Copy the link instead.')}
+ }}><Share2/>Share with family</Button></>}
  {error&&<p role="status">{error}</p>}
  {query.data?.filter(l=>l.status==='active').map(l=><div key={l.id} className="row spread">{l.label}<Button variant="outline" size="sm" type="button" onClick={async()=>{try{await api('family/links/'+l.id+'/revoke',{});setUrl('');query.refetch()}catch{warn('Unable to revoke this link.')}}}>Revoke</Button></div>)}
  </form>
