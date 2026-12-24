@@ -3,6 +3,7 @@ import {createAuthClient} from 'better-auth/react'
 import {useQuery,useQueryClient} from '@tanstack/react-query'
 import {ChevronDown,Users,Copy,Share2} from 'lucide-react'
 import type {FamilyShareLink,FamilyVisibleSection} from '@/contracts'
+import {familyInviteUrl} from '@/lib/api-client/family-url'
 import {api} from '@/lib/api-client/client'
 import {useCare} from '@/hooks/use-care'
 import {Button} from './ui/button'
@@ -21,7 +22,11 @@ export function Share(){
  const visibleSections=form.getAll('sections')
  if(!visibleSections.length)return warn('Choose at least one section.')
  wait(true);warn('');setUrl('')
- try{const link=await api<FamilyShareLink>('family/links',{label:form.get('label'),visibleSections,expiresInHours:168});setUrl(link.shareUrl||'');query.refetch()}
+ try{const link=await api<FamilyShareLink>('family/links',{label:form.get('label'),visibleSections,expiresInHours:168})
+ void query.refetch()
+ const invite=familyInviteUrl(link.shareUrl,process.env.NEXT_PUBLIC_APP_URL||location.origin)
+ if(!invite)return warn('Link created, but the address could not be verified. Revoke the link and try again.')
+ setUrl(invite)}
  catch{warn('Could not create the link. Try again.')}finally{wait(false)}
  }}>
  <p>Share live, read-only updates with family. Anyone with the link can view your selections for seven days without signing in. Revoke access here anytime.</p>
