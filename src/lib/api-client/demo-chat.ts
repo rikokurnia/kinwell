@@ -40,7 +40,10 @@ function applyDemoAction(care: Care, id: AgentId, action: DemoAction) {
         if('label' in item) item.label=title
         else item.title=title
       }
-      if(clock && 'scheduledLabel' in item){item.scheduledLabel=scheduledLabel;item.scheduledTime=clock}
+      if(clock && id==='nori'){
+        care.tasks[index].scheduledLabel=scheduledLabel
+        care.tasks[index].scheduledTime=clock
+      }
       break
     case 'complete':
     case 'reopen':
