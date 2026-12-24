@@ -261,7 +261,7 @@ export async function runAgentTurn(
         eq(schema.agentMessages.userId, userId)
       )
     )
-    .orderBy(asc(schema.agentMessages.createdAt))
+    .orderBy(desc(schema.agentMessages.createdAt))
     .limit(24);
 
   const [savedUserRow] = await db
@@ -279,6 +279,7 @@ export async function runAgentTurn(
 
   const messagesForModel = [
     ...historyRows
+      .reverse()
       .filter((m) => m.role === "user" || m.role === "assistant")
       .map((m) => ({
         role: m.role as "user" | "assistant",
