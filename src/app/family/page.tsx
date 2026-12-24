@@ -4,7 +4,7 @@ import {useQuery} from '@tanstack/react-query'
 import {CheckCircle2,Circle,LockKeyhole,LogOut,Send} from 'lucide-react'
 import type {FamilyDashboardResponse,FamilyPatientSummary} from '@/contracts'
 import {api,ApiError} from '@/lib/api-client/client'
-import {familySample} from '@/lib/api-client/family-sample'
+import {preferredMode} from '@/lib/api-client/mode'
 import {shortDate,time,when} from '@/lib/api-client/models'
 import {Brand,IconArt} from '@/components/companions'
 import {Button} from '@/components/ui/button'
@@ -71,12 +71,15 @@ export default function Family(){
   }catch{setLeaveError(true);setLeaving(false)}
  }
  const query=useQuery({queryKey:['family'],queryFn:async()=>{
- try{const data=await api<FamilyDashboardResponse>('family/dashboard');return {...data,demo:false}}
- catch(e){if(e instanceof ApiError&&e.status===401&&!sessionStorage.getItem('kinwell-family'))return {patients:familySample(),demo:true,pollingIntervalMs:0};throw e}
+ try{const data=await api<FamilyDashboardResponse>('family/dashboard');return {...data,demo:false,guest:true}}
+ catch(e){if(e instanceof ApiError&&e.status===401&&!sessionStorage.getItem('kinwell-family')){
+   const demo=preferredMode()==='demo'
+   return {patients:demo?(await import('@/lib/api-client/family-sample')).familySample():[],demo,pollingIntervalMs:0,guest:false}
+ };throw e}
  },retry:false,refetchInterval:q=>q.state.data?.pollingIntervalMs||false})
  const patients=query.data?.patients||[]
  const person=patients.find(p=>p.membershipId===chosen)||patients[0]
- return <><header className="row spread"><Brand/><div className="row"><span className="badge row"><LockKeyhole size={18}/>Read only</span>{query.data&&!query.data.demo&&<Button variant="outline" size="sm" disabled={leaving} onClick={leave}><LogOut size={16}/>Leave</Button>}</div></header>
+ return <><header className="row spread"><Brand/><div className="row"><span className="badge row"><LockKeyhole size={18}/>Read only</span>{query.data?.guest&&<Button variant="outline" size="sm" disabled={leaving} onClick={leave}><LogOut size={16}/>Leave</Button>}</div></header>
  <h1>Family dashboard</h1>
  {leaveError&&<p role="alert">You are still connected. Check your connection and choose Leave again.</p>}
  {query.isLoading?<p>Loading shared care…</p>:query.isError?<div className="surface stack"><p>Shared care is unavailable. The link may have expired.</p><Button onClick={()=>query.refetch()}>Try again</Button></div>:<>

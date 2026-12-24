@@ -23,7 +23,7 @@ function applyDemoAction(care: Care, id: AgentId, action: DemoAction) {
   const scheduledLabel = clock ? time(dateKey(new Date())+'T'+clock) : 'Today'
   if (action.op === 'add' && title) {
     const task = {id:uid(),completed:false}
-    if (id==='nori') care.tasks.push({...task,title,scheduledLabel,category:'follow_up'})
+    if (id==='nori') care.tasks.push({...task,title,scheduledLabel,scheduledTime:clock,category:'follow_up'})
     if (id==='milo') care.visits[0].prepTasks!.push({...task,title})
     if (id==='luna') care.sessions[0].medicationReviews![0].checklist.push({...task,label:title})
     return true
@@ -40,7 +40,7 @@ function applyDemoAction(care: Care, id: AgentId, action: DemoAction) {
         if('label' in item) item.label=title
         else item.title=title
       }
-      if(clock && 'scheduledLabel' in item) item.scheduledLabel=scheduledLabel
+      if(clock && 'scheduledLabel' in item){item.scheduledLabel=scheduledLabel;item.scheduledTime=clock}
       break
     case 'complete':
     case 'reopen':
@@ -57,6 +57,7 @@ export async function demoConversation(care:Care,agentId:AgentId,content:string)
   const context={
     tasks:demoTasks(care,agentId)?.slice(0,8).map(item=>({
       id:item.id, title:('label' in item?item.label:item.title).slice(0,60),completed:item.completed,
+      scheduledTime:'scheduledTime' in item?item.scheduledTime:undefined,
     })),
     ...(agentId==='milo'&&visit?{visit:visit.specialty,doctor:visit.doctorName,date:visit.scheduledAt}:{}),
     ...(agentId==='luna'?{summary:care.sessions[0]?.summary?.slice(0,200)}:{}),
@@ -64,8 +65,9 @@ export async function demoConversation(care:Care,agentId:AgentId,content:string)
   }
   const messages=care.threads[agentId].slice(-7).map(m=>({role:m.role,content:m.content.slice(0,4000)}))
   messages.push({role:'user',content})
+  while(JSON.stringify(context).length>1200 && context.tasks?.length) context.tasks.pop()
   const result=await api<{content:string;action?:DemoAction}>('agents/demo',{
-    agentId,messages,context:JSON.stringify(context).slice(0,1200),
+    agentId,messages,context:JSON.stringify(context),
   })
   const next=structuredClone(care)
   let answer=result.content
