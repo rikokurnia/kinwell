@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { AgentId } from "@/contracts/common";
 import { routineTools } from "./routine-tools";
 import { visitTools } from "./visit-tools";
+import { reviewTools } from "./review-tools";
 import { listSharedMemories, recordSharedMemory } from "@/server/context-hub";
 import {
   activateCarePlan,
@@ -79,6 +80,7 @@ export function buildToolsForAgent(agentId: AgentId, userId: string, request: st
 
   if (agentId === "luna") {
     return {
+      ...reviewTools(userId, request),
       listConsultations: tool({
         description:
           "List the patient's recorded and historical doctor consultation sessions.",
