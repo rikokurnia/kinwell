@@ -9,7 +9,7 @@ import type {
 import type { AgentId } from "@/contracts/common";
 import { getDb, schema } from "@/db";
 import { buildAuthorizedPatientContext } from "@/server/context-hub";
-import { NotFoundError } from "@/server/http";
+import { NotFoundError, ProviderUnavailableError } from "@/server/http";
 import { AGENT_METADATA, buildAgentSystemPrompt } from "./prompts";
 import { getLanguageModel } from "./provider";
 import { buildToolsForAgent } from "./tools";
@@ -304,6 +304,8 @@ export async function runAgentTurn(
   if (input.stream) {
     const result = streamText({
       model,
+      abortSignal: AbortSignal.timeout(25_000),
+      maxRetries: 0,
       system: systemPrompt,
       messages: messagesForModel,
       tools,
@@ -355,6 +357,8 @@ export async function runAgentTurn(
 
   const generated = await generateText({
     model,
+    abortSignal: AbortSignal.timeout(20_000),
+    maxRetries: 0,
     system: systemPrompt,
     messages: messagesForModel,
     tools,
@@ -364,6 +368,8 @@ export async function runAgentTurn(
       stepCountIs(5),
       ({ steps }) => steps.at(-1)?.toolResults.some(result => !!taskReceipt(result)) ?? false,
     ],
+  }).catch(() => {
+    throw new ProviderUnavailableError("I couldn't verify a reply. Please check your list before trying again.");
   });
 
   const recordedToolCalls = generated.steps
