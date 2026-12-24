@@ -366,8 +366,24 @@ export async function runAgentTurn(
     "getHealthTrendCharts",
   ]);
   let mutated = false;
+  const guardedTools = Object.fromEntries(
+    Object.entries(tools).map(([name, def]) => {
+      if (readOnlyTools.has(name) || !def.execute) return [name, def];
+      const originalExecute = def.execute;
+      return [
+        name,
+        {
+          ...def,
+          execute: (...args: Parameters<typeof originalExecute>) => {
+            mutated = true;
+            return originalExecute(...args);
+          },
+        },
+      ];
+    })
+  ) as typeof tools;
   let generated: Awaited<ReturnType<typeof generateText>> | undefined;
-  for (const waitMs of [9_000, 13_000]) {
+  for (const waitMs of [12_000, 14_000]) {
     try {
       generated = await generateText({
         model,
@@ -375,12 +391,7 @@ export async function runAgentTurn(
         maxRetries: 0,
         system: systemPrompt,
         messages: messagesForModel,
-        tools,
-        onStepFinish: ({ toolCalls }) => {
-          if (toolCalls.some((tc) => !readOnlyTools.has(tc.toolName))) {
-            mutated = true;
-          }
-        },
+        tools: guardedTools,
         // A write already returned a patient-facing result. Avoid an extra generation
         // which could lose or misreport a successful change if the provider times out.
         stopWhen: [
