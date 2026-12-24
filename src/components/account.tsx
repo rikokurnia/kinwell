@@ -15,18 +15,18 @@ export function Share(){
  const [busy,wait]=useState(false)
  const query=useQuery({queryKey:['shares'],queryFn:()=>api<FamilyShareLink[]>('family/links')})
  const options:Record<FamilyVisibleSection,string>={overview:'Daily progress',routine:'Routine',vitals:'Vitals',appointments:'Appointments',medications:'Medicines',visit_summaries:'Visit summaries'}
- return <form className="stack" onSubmit={async e=>{
+ return <form className="stack" onChange={()=>{setUrl('');warn('')}} onSubmit={async e=>{
  e.preventDefault()
  const form=new FormData(e.currentTarget)
  const visibleSections=form.getAll('sections')
  if(!visibleSections.length)return warn('Choose at least one section.')
- wait(true);warn('')
+ wait(true);warn('');setUrl('')
  try{const link=await api<FamilyShareLink>('family/links',{label:form.get('label'),visibleSections,expiresInHours:168});setUrl(link.shareUrl||'');query.refetch()}
  catch{warn('Could not create the link. Try again.')}finally{wait(false)}
  }}>
  <p>Share live, read-only updates with family. Anyone with the link can view your selections for seven days without signing in. Revoke access here anytime.</p>
- <label>Link name<input name="label" required maxLength={120} placeholder="Family"/></label>
- {Object.entries(options).map(([k,label])=><label key={k} className="row"><input type="checkbox" value={k} name="sections" defaultChecked={k==='overview'}/>{label}</label>)}
+ <label>Link name<input name="label" disabled={busy} required maxLength={120} placeholder="Family"/></label>
+ {Object.entries(options).map(([k,label])=><label key={k} className="row"><input type="checkbox" value={k} name="sections" disabled={busy} defaultChecked={k==='overview'}/>{label}</label>)}
  <Button disabled={busy}>Create read-only link</Button>
  {url&&<><input value={url} readOnly aria-label="Shared link"/><Button type="button" variant="soft" onClick={async()=>{try{await navigator.clipboard.writeText(url);warn('Copied')}catch{warn('Copy is unavailable.')}}}><Copy/>Copy link</Button><Button type="button" onClick={async()=>{
  if(!navigator.share){window.open('https://wa.me/?text='+encodeURIComponent('My Kinavi care summary: '+url),'_blank','noopener,noreferrer');return}
