@@ -4,6 +4,7 @@ import {useQuery,useQueryClient} from '@tanstack/react-query'
 import {ChevronDown,Users,Copy,Share2} from 'lucide-react'
 import type {FamilyShareLink,FamilyVisibleSection} from '@/contracts'
 import {familyInviteUrl} from '@/lib/api-client/family-url'
+import {switchMode} from '@/lib/api-client/mode'
 import {api} from '@/lib/api-client/client'
 import {useCare} from '@/hooks/use-care'
 import {Button} from './ui/button'
@@ -50,10 +51,9 @@ export function Login(){
  const fd=new FormData(e.currentTarget)
  const email=String(fd.get('email')),password=String(fd.get('password'))
  try{
- const result=signup?await auth.signUp.email({email,password,name:String(fd.get('name'))}):await auth.signIn.email({email,password})
+ const result=signup?await auth.signUp.email({email,password,name:String(fd.get('name'))}):await auth.signIn.email({email,password,rememberMe:true})
  if(result.error)return warn(result.error.message||'Sign-in failed.')
- sessionStorage.setItem('kinwell-signed-in','yes')
- location.assign(signup?'/onboarding':'/dashboard')
+ switchMode('real',signup?'/onboarding':'/dashboard')
  }catch{warn('Sign-in is unavailable right now.')}finally{wait(false)}
  }}>
  {signup&&<label>Name<input name="name" autoComplete="name" required/></label>}
@@ -73,7 +73,7 @@ export function Account(){
  <h3>{profile.preferredName}</h3>{care.demo&&<p>Demo mode · Changes last until you refresh. Use sample details only.</p>}
  <Button asChild variant="outline"><Link href="/onboarding">Set up your care</Link></Button>
  <label className="row"><input type="checkbox" checked={profile.healthPreferences.largeTextPreferred} onChange={()=>{const largeTextPreferred=!profile.healthPreferences.largeTextPreferred;change('profile',{healthPreferences:{...profile.healthPreferences,largeTextPreferred}},c=>{c.person.healthPreferences.largeTextPreferred=largeTextPreferred},'PATCH')}}/>Larger text</label>
- {care.demo?<Button onClick={()=>set('Sign in')}>Sign in or create account</Button>:<><Button onClick={()=>set('Share with family')}><Users/>Share with family</Button><Button variant="outline" onClick={async()=>{const result=await auth.signOut();if(!result.error){sessionStorage.removeItem('kinwell-signed-in');query.clear();location.assign('/dashboard')}}}>Sign out</Button></>}
+ {care.demo?<Button onClick={()=>set('Sign in')}>Sign in or create account</Button>:<><Button onClick={()=>set('Share with family')}><Users/>Share with family</Button><Button variant="outline" onClick={async()=>{const result=await auth.signOut();if(!result.error){query.clear();switchMode('real')}}}>Sign out</Button></>}
  <Button variant="soft" asChild><a href="/family"><Users/>Family dashboard</a></Button></div>}
  </Modal>
 }

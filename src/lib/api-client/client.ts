@@ -1,6 +1,6 @@
 import type {AgentId,AgentMessage, DashboardOverview,FullProfileBundle,LunaDashboard,MiloDashboard,NoriDashboard} from '@/contracts'
 import type { Care } from './models'
-import {sampleCare} from './sample'
+import {preferredMode,modeKey} from './mode'
 
 export class ApiError extends Error{
  constructor(public status:number,message:string){super(message)}
@@ -28,11 +28,16 @@ export async function synthesizeVoice(text:string,agentId:AgentId,speed=0.95):Pr
  return blob.size?URL.createObjectURL(blob):null
 }
 export async function loadCare():Promise<Care>{
+ const mode=preferredMode()
+ if(mode==='demo')return (await import('./sample')).sampleCare()
  let overview:DashboardOverview
  try{overview=await api<DashboardOverview>('overview')}catch(e){
- if(e instanceof ApiError&&e.status===401&&!sessionStorage.getItem('kinwell-signed-in'))return sampleCare()
+ if(e instanceof ApiError && e.status===401 && !mode && location.pathname==='/dashboard'){
+   return (await import('./sample')).sampleCare()
+ }
  throw e
  }
+ localStorage.setItem(modeKey,'real')
  const [profile,milo,luna,nori,m,l,n]=await Promise.all([api<FullProfileBundle>('profile'),api<MiloDashboard>('milo/dashboard'),api<LunaDashboard>('luna/dashboard'),api<NoriDashboard>('nori/dashboard?range=30d'),messages('milo'),messages('luna'),messages('nori')])
  const active=luna.activeConsultation
  return {demo:false,syncUpdatedAt:overview.sync.updatedAt,person:{...profile.profile,preferredName:overview.patient.preferredName},medicines:profile.medications.filter(m=>m.status==='active').map(m=>m.name),allergies:profile.allergies.map(a=>a.allergen),
