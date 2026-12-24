@@ -1,0 +1,353 @@
+@import "tailwindcss";
+
+.kv {
+  --ink: #0a0c37;
+  --blue: #0646f9;
+  --bar: clamp(84px, 7.2vw, 104px);
+  --width: min(88%, 1232px);
+  color: var(--ink);
+  font-family: "Mona Sans Variable", Arial, sans-serif;
+  font-weight: 520;
+  letter-spacing: -.025em;
+  line-height: 1.36;
+  -webkit-font-smoothing: antialiased;
+  overflow: clip;
+  background: #fff;
+}
+.kv :is(button, a) { cursor: pointer; -webkit-tap-highlight-color: transparent }
+.kv :focus-visible { outline: 3px solid #1437bb; outline-offset: 5px }
+.kv :is(h1,h2,h3) { letter-spacing: -.038em; word-spacing: .025em; font-weight: 790; line-height: 1.055 }
+.kv-blue { color: var(--blue) }
+.kv :is(nav a, nav button) { transition: color .2s }
+.kv :is(nav a, nav button):hover { color: var(--blue) }
+.kv-button {
+  display: inline-flex; justify-content: center; align-items: center;
+  background: linear-gradient(120deg, #0954ff, #0037f4);
+  color: white; font-weight: 710; letter-spacing: -.024em;
+  padding: 0 1.8em; min-height: 2.82em; gap: .46em; border-radius: 99px;
+  box-shadow: inset 0 1px 2px #ffffff35, 0 6px 16px #034bff15;
+  transition: box-shadow .25s, transform .25s, filter .25s;
+}
+.kv-button svg { width: 1.18em; height: 1.18em; stroke-width: 2.4; transition: transform .25s }
+.kv-button:hover { filter: brightness(1.08); transform: translateY(-2px); box-shadow: 0 9px 21px #0045ff30 }
+.kv-button:hover svg { transform: translateX(3px) }
+.kv-button:active { transform: scale(.98) }
+.kv-nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+  transition: background-color .35s, backdrop-filter .35s, box-shadow .35s;
+}
+.kv-glass, .kv-nav[data-open="true"] {
+  background: #ffffffcd; backdrop-filter: blur(20px) saturate(130%);
+  box-shadow: 0 1px 14px #26419e0a;
+}
+.kv-bar, .kv-footer {
+  width: var(--width); margin: auto; height: var(--bar); position: relative;
+  font-size: clamp(16px, 1.32vw, 20px); font-weight: 690;
+}
+.kv-bar { transition: height .3s }
+.kv-glass .kv-bar { height: min(var(--bar), 76px) }
+.kv-logo { display: block; width: clamp(106px, 9.6vw, 144px); transition: transform .3s; transform-origin: left center }
+.kv-glass .kv-logo { transform: scale(.88) }
+.kv-bar nav { position: absolute; left: 50%; transform: translateX(-50%); gap: 2.4em }
+.kv nav :is(a, button) { padding-block: .75em }
+.kv-menu { display: none }
+.kv-bar .kv-button { padding: 0 1.18em; gap: .3em; min-height: 2.65em; font-size: .96em }
+.kv-bar .kv-button:hover svg { transform: translate(2px,-2px) }
+
+/* Hero sky and foreground */
+.kv-hero {
+  position: relative; isolation: isolate; overflow: hidden;
+  padding-top: calc(var(--bar) + clamp(24px, 2.6vw, 48px));
+  background:
+    radial-gradient(ellipse 42% 36% at 96% 82%, #c1fff5, transparent 83%),
+    radial-gradient(ellipse 38% 43% at 3% 85%, #edddff, transparent 87%),
+    radial-gradient(ellipse 42% 42% at 0% 20%, #f5e5ff, transparent 80%),
+    radial-gradient(ellipse 50% 52% at 98% 0%, #ebe4ff, transparent 77%),
+    radial-gradient(ellipse 59% 54% at 50% 10%, white 10%, #f6fbffbe 58%, transparent),
+    linear-gradient(175deg,#fff 4%,#e1f0ff 33%,#9acaff 64%,#b3e5ff 94%);
+  clip-path: url(#hero-curve);
+}
+.kv-hero h1 { font-size: clamp(52px, 5.75vw, 88px); line-height: 1.07 }
+.kv-hero h1 span { display: block }
+.kv-hero p {
+  font-size: clamp(17px, 1.52vw, 23px); line-height: 1.5;
+  margin: clamp(16px, 1.5vw, 24px) auto 0; width: 90%; text-wrap: balance;
+}
+.kv-actions { margin-top: clamp(20px, 2vw, 30px); gap: 2.1em; font-size: clamp(18px, 1.5vw, 23px) }
+.kv-watch { gap: .6em; font-size: .94em; font-weight: 715 }
+.kv-watch span {
+  display: grid; place-items: center; color: var(--blue); width: 1.85em; aspect-ratio: 1;
+  border: 2.5px solid; border-radius: 50%; transition: transform .25s;
+}
+.kv-watch svg { width: .83em; height: auto; margin-left: .12em }
+.kv-watch:hover span { transform: scale(1.1) }
+.kv-stage {
+  width: min(94vw, 1080px); aspect-ratio: 1/.682; position: relative;
+  font-size: min(1.88vw, 21.6px); margin: clamp(20px, 1.8vw, 30px) auto 0;
+}
+.kv-device {
+  position: absolute; left: 25.15%; width: 45.6%; top: 0;
+  transform: rotate(-8deg); transform-origin: 54.5% 38.5%;
+}
+.kv-device > img { width: 100%; filter: drop-shadow(0 .8em 1.35em #20519024) }
+.kv-screen {
+  position: absolute; left: 22.55%; top: 3.1%; width: 63.85%; height: 70.65%;
+  overflow: hidden; border-radius: 13.8% / 7%;
+  background:
+    radial-gradient(ellipse 86% 40% at 0 0, #bfe6ff, transparent),
+    radial-gradient(ellipse 64% 43% at 100% 12%, #ffeddcaa, transparent),
+    radial-gradient(ellipse 76% 44% at 90% 40%, #d4f4ff, transparent),
+    linear-gradient(157deg,#f3faff,white 46%,#eff3f8);
+  font-weight: 770; line-height: 1.06;
+}
+.kv-status, .kv-account, .kv-tabs, .kv-trio, .kv-screen strong, .kv-screen .kv-gauge { position: absolute }
+.kv-status { top: 2.1%; left: 10.5%; right: 9%; font-size: .68em; gap: .32em; color: #050612 }
+.kv-status svg { width: 1.12em; height: 1.12em; stroke-width: 3.1 }
+.kv-status svg:last-child { width: 1.55em; height: 1.55em; stroke-width: 2.4 }
+.kv-account { top: 6%; left: 7%; right: 6%; font-size: 1.38em; letter-spacing: -.055em; font-weight: 830 }
+.kv-account img { width: 20%; border: .08em solid white; border-radius: 50%; box-shadow: 0 2px 6px #95570d26 }
+.kv-trio { width: 109%; left: -4.5%; top: 7.1%; transform-origin: center 80% }
+.kv-trio img { width: 100% }
+.kv-screen strong { top: 56%; width: 100%; left: 0; font-weight: 830; font-size: 1.46em; letter-spacing: -.045em; line-height: 1.01 }
+.kv-gauge { position: relative; text-align: center; font-weight: 760; line-height: 1.15 }
+.kv-gauge div { position: absolute; width: 100%; left: 0 }
+.kv-gauge b { display: block; letter-spacing: -.045em; font-weight: 810 }
+.kv-screen .kv-gauge { top: 68%; width: 94%; height: 19.3%; left: 3%; padding: 3% 7%; background: #ffffffce; border-radius: .8em }
+.kv-screen .kv-gauge svg { width: 100%; height: 100% }
+.kv-screen .kv-gauge div { bottom: 10%; font-size: 1.48em }
+.kv-screen .kv-gauge small { display: block; font-size: .54em; font-weight: 570 }
+.kv-tabs { background: #fff; bottom: 0; width: 100%; height: 12%; padding-top: 2.6%; font-size: .68em; font-weight: 620; border-radius: 1.5em 1.5em 0 0 }
+.kv-tabs svg { margin: 0 auto .2em; width: 1.56em; height: 1.56em }
+.kv-tabs div + div { color: var(--blue) }
+.kv-tabs::after { content:""; position: absolute; bottom: 9%; left: 31%; width: 38%; height: 6%; background: #101018; border-radius: 10px }
+.kv-note {
+  position: absolute; display: flex; align-items: center; gap: .72em;
+  font-weight: 745; padding: .73em 1.05em; border-radius: 1.22em;
+  background: linear-gradient(145deg, #fffffff0,#ffffffc9); border: 1.5px solid #ffffffeb;
+  box-shadow: 0 1em 1.8em -.48em #126dda42, 0 4px 9px #247cff0d;
+  backdrop-filter: blur(14px);
+}
+.kv-visit { top: 27%; right: 70%; transform: rotate(2deg); white-space: nowrap }
+.kv-visit br { display: none }
+.kv-visit svg { color: var(--blue); width: 1.85em; height: 1.85em; stroke-width: 2.45 }
+.kv-audio { top: 34%; left: 72.2%; transform: rotate(-2.5deg); gap: .82em; padding: .63em 1em }
+.kv-audio small { font-weight: 630; font-size: .82em; margin-left: .7em }
+.kv-play { display: grid; place-items: center; border-radius: 50%; background: linear-gradient(145deg,#b875ff,#7144ff); color: white; width: 2.2em; aspect-ratio: 1 }
+.kv-play svg { width: 46%; height: auto }
+.kv-play svg.lucide-play { margin-left: 7% }
+.kv-waveform { display: flex; align-items: center; justify-content: space-between; height: 1.7em }
+.kv-waveform i { width: 2.5%; min-height: 10%; border-radius: 99px; background: #8050ff; transform-origin: center }
+.kv-orbit {
+  position: absolute; top: 22%; width: 81%; height: 37%; left: 9.5%;
+  border: 2px solid #ffffffda; transform: rotate(-16deg); border-radius: 50%;
+  box-shadow: 0 0 10px #fff4, inset 0 0 10px #fff4;
+}
+.kv-star { position: absolute; width: 6.3%; filter: drop-shadow(0 0 .4em #fff1bd) }
+.kv-east { top: 8.5%; right: 6.7%; transform: rotate(23deg) }
+.kv-west { width: 5%; bottom: 10%; left: 7%; transform: rotate(5deg) }
+
+/* Journey */
+.kv-journey, .kv-family { scroll-margin-top: 76px }
+.kv-journey {
+  padding: clamp(54px, 6vw, 100px) 0 clamp(72px, 8vw, 132px);
+  background:
+    linear-gradient(#fff, transparent 12%, transparent 88%, #fff),
+    radial-gradient(ellipse 34% 47% at 0 25%, #f5f1ff, transparent),
+    radial-gradient(ellipse 38% 50% at 100% 38%, #e9f5ff, transparent),
+    radial-gradient(ellipse 46% 42% at 3% 77%, #f1f9ff, transparent),
+    radial-gradient(ellipse 32% 43% at 100% 74%, #f7f1ff, transparent);
+}
+.kv h2 { font-size: clamp(44px, 5vw, 76px) }
+.kv-steps, .kv-family-inner {
+  width: min(81%, 1050px); margin: auto;
+  font-size: clamp(18px, 2.1vw, 27px);
+}
+.kv-steps {
+  position: relative; display: grid; gap: clamp(132px, 15vw, 210px);
+  margin-top: clamp(75px, 8vw, 118px);
+}
+.kv-trail { position: absolute; inset: 0; overflow: visible; width: 100%; height: 100%; pointer-events: none }
+.kv-trail circle { filter: drop-shadow(0 0 6px #7473ff80) }
+.kv-step { display: grid; grid-template-columns: 46% 46%; gap: 8%; align-items: center }
+.kv-milo { --agent: #ff9510 }
+.kv-luna { --agent: #9851ff }
+.kv-nori { --agent: #24dca2 }
+.kv-luna .kv-copy { order: 2 }
+.kv-copy p:first-child { display: flex; align-items: center; gap: .48em; font-weight: 765; font-size: .97em; letter-spacing: -.035em }
+.kv-copy p:first-child::before { content:""; background: var(--agent); width: .76em; height: .76em; border-radius: 50% }
+.kv-copy h3 { font-size: 2.16em; margin: .32em 0 .25em }
+.kv-copy p:last-child { max-width: 14.4em; text-wrap: pretty; color: #303451 }
+.kv-calendar { text-align: center; font-size: .97em }
+.kv-date { position: relative; color: #565b73; font-weight: 575 }
+.kv-date b { display: block; color: var(--ink); margin-top: .58em; font-size: 1.22em; font-weight: 680 }
+.kv-date svg { position: absolute; bottom: -.64em; width: 105%; left: -2.5%; color: #fd8a0a }
+.kv-appointment { margin-top: 1.38em; background: linear-gradient(110deg,#fff2dc,#ffe1b4); padding: .55em 1.32em; border-radius: 4em; font-weight: 630 }
+.kv-appointment b { color: #994100; padding-right: 1.3em; border-right: 1px solid #dc903f; margin-right: 1.1em; font-weight: 755 }
+.kv-recording { width: 94%; justify-self: center }
+.kv-recording .kv-play { width: 2.96em; margin-right: 1em; transition: transform .2s }
+.kv-recording .kv-play:hover { transform: scale(1.06) }
+.kv-recording .kv-waveform { flex: 1; height: 3.7em }
+.kv-recording .kv-waveform i { background: linear-gradient(#ae69ff, #864bff) }
+.kv-transcript { display: grid; gap: .65em; margin: 1em 0 0 .5em; font-weight: 595 }
+.kv-transcript p { display: flex; gap: .86em; align-items: center }
+.kv-transcript span { font-variant-numeric: tabular-nums }
+.kv-transcript mark { color: inherit; padding: .2em .85em; border-radius: 2em; background: linear-gradient(#eadffd 0 0) left center / 100% 100% no-repeat }
+.kv-recording[data-active="true"] :is(mark, .kv-transcript span) {
+  animation: kv-highlight 1.28s .4s ease-in-out both;
+}
+.kv-recording[data-active="true"] .kv-transcript span { animation-name: kv-time }
+.kv-recording[data-active="true"] p + p :is(mark,span) { animation-delay: 2.25s }
+.kv-recording[data-playing="false"] :is(mark, .kv-transcript span) { animation-play-state: paused }
+.kv-routine { gap: 6%; margin-left: -9%; font-size: .89em }
+.kv-routine .kv-gauge { width: 42%; flex: none }
+.kv-routine .kv-gauge div { top: 45%; font-size: 1.68em }
+.kv-routine ul { display: grid; gap: .75em; font-weight: 585 }
+.kv-tick { border-radius: 50%; margin-right: .58em; width: 1.48em; height: 1.48em; flex: none; box-shadow: inset 0 0 0 .125em #8abdff }
+.kv-tick svg { width: 100%; height: 100%; padding: 16%; background: #18d891; color: white; stroke-width: 3.6; border-radius: 50% }
+
+/* Family and footer */
+.kv-family {
+  clip-path: url(#family-curve); background:
+    radial-gradient(ellipse 34% 80% at 96% 100%, #f2e8ff, transparent),
+    radial-gradient(ellipse 50% 85% at 35% 95%, #fbfdff, transparent),
+    linear-gradient(148deg, #e8f5ff, #dfedff 60%, #eaf5ff);
+}
+.kv-family-inner { display: grid; grid-template-columns: 46% 46%; gap: 8%; align-items: center; padding: 4em 0 2.6em }
+.kv-family h2 { font-size: 2.55em }
+.kv-family-copy p { margin: .7em 0 1em; max-width: 14em; text-wrap: balance }
+.kv-family .kv-button { font-size: .88em }
+.kv-update { position: relative; isolation: isolate; font-size: .94em }
+.kv-peek { position: relative; margin: -5% auto -21%; width: 74%; z-index: -1 }
+.kv-peek svg { position: absolute; width: 22%; left: -11%; top: 11%; transform: rotate(-3deg) }
+.kv-peek img { width: 100% }
+.kv-summary {
+  position: relative;
+  border-radius: 1.32em; padding: .95em 1.4em 1.15em; background: linear-gradient(145deg,#fff,#f8fbff);
+  box-shadow: 0 16px 44px #4279dc14; font-weight: 575;
+}
+.kv-paws { position: absolute; inset: 0 22% auto; display: flex; justify-content: space-between; pointer-events: none }
+.kv-paws i {
+  width: 25%; aspect-ratio: 1.63; margin-top: -11%; position: relative; border-radius: 55% 55% 34% 34% / 76% 76% 35% 35%;
+  background: radial-gradient(ellipse at 40% 20%,#ffcc61,#ffa52a 65%,#ef7812);
+  box-shadow: inset 0 -.09em .22em #c46c1752, 0 .16em .25em #7c380834;
+}
+.kv-paws i::before {
+  content: ""; position: absolute; inset: 38% 31% -4%; border-radius: 46%;
+  border-inline: 1.5px solid #d8781970; background: linear-gradient(transparent,#ffad30 70%,#f98a1b);
+}
+.kv-summary h3 { font-size: 1.22em; border-bottom: 2px solid #e5edff; padding-bottom: .55em; margin-bottom: .55em }
+.kv-summary h3 svg { width: 1.27em; height: auto; margin-right: .54em; color: var(--blue); stroke-width: 2.55 }
+.kv-footer { font-weight: 600; font-size: clamp(16px,1.28vw,20px) }
+.kv-footer nav { gap: 2.3em }
+.kv-footer .kv-logo { width: clamp(98px, 8vw, 118px) }
+
+
+@media (min-width: 980px) and (max-height: 850px) {
+  .kv { --bar: 84px }
+  .kv-hero { padding-top: 104px }
+  .kv-hero h1 { font-size: clamp(54px, 9.3vh, 5.6vw) }
+  .kv-hero p { margin-top: 15px; font-size: min(1.6vw, 20px) }
+  .kv-actions { margin-top: 19px; font-size: 19px }
+  .kv-stage { width: min(92vw, 960px); font-size: min(1.84vw, 19.2px); margin-top: 20px }
+}
+@media (max-width: 980px) {
+  .kv { --width: 90% }
+  .kv-steps, .kv-family-inner { width: 85%; font-size: 2.14vw }
+  .kv-hero h1 { font-size: 6.65vw }
+  .kv-stage { width: 96vw; font-size: 1.92vw }
+  .kv-actions { gap: 1.7em }
+}
+@media (max-width: 740px) {
+  .kv { --bar: 74px }
+  .kv-bar .kv-button { margin-left: auto; font-size: 15px }
+  .kv-logo { width: 98px }
+  .kv-menu { display: grid; place-items: center; order: 3; margin: 0 -9px 0 8px; width: 44px; height: 44px }
+  .kv-bar nav {
+    display: none; top: 100%; width: 100vw; padding: 2px 5vw 14px;
+    background: #fffffff7; box-shadow: 0 15px 14px #233f810a;
+  }
+  .kv-nav[data-open="true"] nav { display: grid; gap: 0 }
+  .kv-hero { padding-top: calc(var(--bar) + 38px) }
+  .kv-hero h1 { font-size: 8.32vw; line-height: 1.13 }
+  .kv-hero p { width: min(88%, 450px); font-size: clamp(16px, 3.6vw, 19px); margin-top: 17px; line-height: 1.45 }
+  .kv-actions { font-size: clamp(15px,3.8vw,18px); gap: 1.3em; margin-top: 23px }
+  .kv-actions .kv-button { padding: 0 1.25em; min-height: 3em }
+  .kv-watch { gap: .48em }
+  .kv-watch span { border-width: 2px }
+  .kv-stage { width: min(100vw, 580px); aspect-ratio: 1/.99; margin-top: 36px; font-size: min(2.84vw,16.47px) }
+  .kv-device { left: 13.2%; width: 67.5% }
+  .kv-orbit { left: 2%; width: 96%; height: 46%; border-width: 1.5px }
+  .kv-note { padding: .62em .8em; gap: .5em; font-size: 1.05em; border-width: 1px }
+  .kv-visit { top: 61%; right: 61%; transform: rotate(-4deg); text-align: left; line-height: 1.25 }
+  .kv-visit span span { display: none }
+  .kv-visit br { display: inline }
+  .kv-audio { top: 18%; left: 65%; transform: rotate(4deg); font-size: .96em }
+  .kv-audio small { display: none }
+  .kv-east { top: 0; right: 16% }
+  .kv-west { bottom: 21%; left: 2% }
+  .kv-star { width: 8.5% }
+  .kv-journey { padding: 54px 0 62px }
+  .kv h2 { font-size: min(7.7vw, 44px) }
+  .kv-steps, .kv-family-inner { width: min(87%, 436px); font-size: clamp(17px, 4.65vw, 22px) }
+  .kv-steps { gap: 126px; margin-top: 55px }
+  .kv-step, .kv-family-inner { grid-template-columns: 100%; gap: 2em; text-align: center }
+  .kv-copy p:first-child { justify-content: center; font-size: 1em }
+  .kv-copy p:last-child { margin: auto; max-width: 17em; text-wrap: balance }
+  .kv-copy h3 { font-size: 2.05em }
+  .kv-luna .kv-copy { order: 0 }
+  .kv-appointment { justify-content: center }
+  .kv-recording { text-align: left; width: 91% }
+  .kv-routine { gap: 5%; margin-left: 0; font-size: min(4.1vw, 20px); text-align: left }
+  .kv-family-inner { padding: 5em 0 2.5em }
+  .kv-family-copy { order: -1 }
+  .kv-family h2 { font-size: 2.3em }
+  .kv-family-copy p { margin: .85em auto 1.25em; max-width: 15em }
+  .kv-family .kv-button { font-size: 1em }
+  .kv-update { width: min(96%, 340px); margin: 0 auto; font-size: min(4.15vw, 18px) }
+  .kv-summary { padding: 1.1em 1.24em }
+  .kv-footer nav { gap: 1.2em }
+  .kv-footer { font-size: 14px; height: 86px }
+  .kv-footer .kv-logo { width: 22vw; max-width: 96px }
+}
+@media (max-width: 480px) {
+  .kv-hero { padding-top: calc(var(--bar) + 27px) }
+  .kv-stage { margin-top: 40px; aspect-ratio: 1/1.16; font-size: 3.27vw }
+  .kv-device { width: 77.8%; left: 7.6% }
+  .kv-visit { top: 70%; right: 66%; font-size: 1em }
+  .kv-audio { left: 63%; top: 14%; font-size: .94em }
+  .kv-orbit { height: 36%; top: 28%; width: 109%; left: -5% }
+  .kv-west { left: auto; right: 14%; bottom: -15% }
+  .kv-east { top: -41%; right: 72% }
+}
+@media (max-width: 370px) {
+  .kv-bar .kv-button { font-size: 14px }
+  .kv-logo { width: 84px }
+  .kv-actions { font-size: 14px; gap: 1em }
+  .kv-steps { font-size: 16px }
+  .kv-appointment b { padding-right: .85em; margin-right: .85em }
+  .kv-footer nav { gap: .8em }
+}
+
+@keyframes kv-highlight { from { background-size: 0 100% } to { background-size: 100% 100% } }
+@keyframes kv-time { 0% { color: #565b73 } 40%, 85% { color: #7333d4 } 100% { color: var(--ink) } }
+@keyframes kv-enter { from { opacity: 0; translate: 0 .42em; clip-path: inset(0 0 45% 0) } to { opacity: 1; translate: none; clip-path: inset(0 0 -10% 0) } }
+@keyframes kv-rise { from { opacity: 0; translate: 0 7% } to { opacity: 1; translate: none } }
+@keyframes kv-breathe { to { scale: 1.018 1.028 } }
+@keyframes kv-hover { to { translate: 0 -.54em } }
+@keyframes kv-playback { 0%,100% { scale: 1 .5 } 45% { scale: 1 1.15 } 65% { scale: 1 .72 } }
+@keyframes kv-glint { to { rotate: 27deg; scale: .78 } }
+@keyframes kv-orbit { to { rotate: 6deg } }
+@media (prefers-reduced-motion: no-preference) {
+  .kv-hero h1 span { animation: kv-enter .68s cubic-bezier(.2,.75,.25,1) backwards }
+  .kv-hero h1 span + span { animation-delay: .12s }
+  .kv-stage { animation: kv-rise .95s .16s cubic-bezier(.2,.78,.25,1) backwards }
+  .kv-trio { animation: kv-breathe 2.2s ease-in-out infinite alternate }
+  .kv-visit { animation: kv-hover 2.4s ease-in-out infinite alternate }
+  .kv-audio { animation: kv-hover 2.9s -1.8s ease-in-out infinite alternate }
+  .kv-star { animation: kv-glint 2.2s ease-in-out infinite alternate }
+  .kv-orbit { animation: kv-orbit 6s ease-in-out infinite alternate }
+  .kv-audio i, .kv-recording[data-playing="true"] i { animation: kv-playback .88s ease-in-out infinite }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kv *, .kv *::before, .kv *::after { transition: none !important }
+}
