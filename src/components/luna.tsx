@@ -1,3 +1,4 @@
+import {TaskEditor} from './task-editor'
 import dynamic from 'next/dynamic'
 import {useQuery} from '@tanstack/react-query'
 import {api} from '@/lib/api-client/client'
@@ -11,13 +12,37 @@ import {ConsultationForm} from './consultation'
 const Playback=dynamic(()=>import('./playback'),{ssr:false,loading:()=><div className="playback"><p>Loading audio player…</p></div>})
 
 function Medicine({review:r,full=false}:{review:Review;full?:boolean}){
- const {change}=useCare()
+ const {change,busy}=useCare()
+ const [adding,setAdding]=useState(false)
+ async function save(checklist:Review['checklist']){
+  return change('luna/medication-reviews/'+r.id,{checklist},c=>{
+   c.sessions.flatMap(s=>s.medicationReviews||[]).find(v=>v.id===r.id)!.checklist=checklist
+  },'PATCH','Review updated')
+ }
+ function editReview(id:string){
+  const item=r.checklist.find(t=>t.id===id)!
+  return <TaskEditor title={item.label} save={values=>save(values
+   ?r.checklist.map(t=>t.id===id?{...t,label:values.title}:t)
+   :r.checklist.filter(t=>t.id!==id)
+  )}/>
+ }
  return <section className="review">
- <Tasks mode="steps" title="Medicine review" items={r.checklist.map(t=>({...t,title:t.label}))} toggle={t=>{
+ <Tasks editor={full?editReview:undefined} mode="steps" title="Medicine review" items={r.checklist.map(t=>({...t,title:t.label}))} toggle={t=>{
  const checklist=r.checklist.map(i=>i.id===t.id?{...i,completed:!t.completed}:i)
  change('luna/medication-reviews/'+r.id,{checklist},c=>{c.sessions.flatMap(s=>s.medicationReviews||[]).find(v=>v.id===r.id)!.checklist=checklist},'PATCH','')
  }}/>
- {full&&<div className="stack"><b>{r.extractedMedicationName} {r.extractedDosage}</b>
+ {full&&<div className="stack">
+ <Modal title="Add review task" open={adding} onOpenChange={setAdding} trigger={<Button variant="soft" size="sm"><Plus/>Add review task</Button>}>
+  <form className="stack" onSubmit={async event=>{
+   event.preventDefault()
+   const label=String(new FormData(event.currentTarget).get('label')).trim()
+   if(label&&await save([...r.checklist,{id:uid(),label,completed:false}]))setAdding(false)
+  }}>
+   <label>Task<input name="label" required maxLength={200}/></label>
+   <Button disabled={busy}>Add task</Button>
+  </form>
+ </Modal>
+ <b>{r.extractedMedicationName} {r.extractedDosage}</b>
  {r.potentialConcerns.map((m,i)=><div className="alert" key={i}><b className="row"><TriangleAlert/>{m.title}</b><p>{m.explanation}</p><small>{m.uncertaintyNote}</small>{m.sourceUrl&&/^https:\/\//.test(m.sourceUrl)&&<a href={m.sourceUrl} target="_blank" rel="noreferrer">{m.sourceLabel||'View label'}</a>}</div>)}
  <p>{r.uncertaintyStatement} {r.safetyDisclaimer}</p>
  {r.openFdaReferences?.map(item=><details key={item.id}><summary>{item.brandName||item.queryTerm} · Label source</summary><p>{item.warningsExcerpt||item.drugInteractionsExcerpt}</p>{item.sourceUrl.startsWith('https://')&&<a href={item.sourceUrl} target="_blank" rel="noreferrer">View source</a>}</details>)}</div>}</section>
