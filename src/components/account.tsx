@@ -36,7 +36,7 @@ export function Share(){
  {query.data?.filter(l=>l.status==='active').map(l=><div key={l.id} className="row spread">{l.label}<Button variant="outline" size="sm" type="button" onClick={async()=>{try{await api('family/links/'+l.id+'/revoke',{});setUrl('');query.refetch()}catch{warn('Unable to revoke this link.')}}}>Revoke</Button></div>)}
  </form>
 }
-function Login(){
+export function Login(){
  const [signup,toggle]=useState(false)
  const [error,warn]=useState('')
  const [busy,wait]=useState(false)
