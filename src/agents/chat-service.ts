@@ -14,6 +14,16 @@ import { AGENT_METADATA, buildAgentSystemPrompt } from "./prompts";
 import { getLanguageModel } from "./provider";
 import { buildToolsForAgent } from "./tools";
 
+const taskChanges = new Set(["changeRoutineTask", "changeVisitItem", "changeReviewTask", "rescheduleVisit"]);
+
+function taskReceipt(result: { toolName: string; output: unknown }): string | undefined {
+  if (!taskChanges.has(result.toolName)) return;
+  const output = result.output;
+  if (output && typeof output === "object" && "message" in output && typeof output.message === "string") {
+    return output.message;
+  }
+}
+
 function serializeConversation(
   row: typeof schema.agentConversations.$inferSelect
 ): AgentConversation {
@@ -348,7 +358,12 @@ export async function runAgentTurn(
     system: systemPrompt,
     messages: messagesForModel,
     tools,
-    stopWhen: stepCountIs(5),
+    // A write already returned a patient-facing result. Avoid an extra generation
+    // which could lose or misreport a successful change if the provider times out.
+    stopWhen: [
+      stepCountIs(5),
+      ({ steps }) => steps.at(-1)?.toolResults.some(result => !!taskReceipt(result)) ?? false,
+    ],
   });
 
   const recordedToolCalls = generated.steps
@@ -361,6 +376,9 @@ export async function runAgentTurn(
   const recordedToolResults = generated.steps.flatMap(
     (s) => s.toolResults ?? []
   );
+  const receipts = recordedToolResults.map(taskReceipt).filter(Boolean);
+  const content = [...new Set(receipts)].join("\n") || generated.text.trim()
+    || "I couldn't verify the result. Please check your dashboard before trying again.";
 
   const [savedAssistantRow] = await db
     .insert(schema.agentMessages)
@@ -369,7 +387,7 @@ export async function runAgentTurn(
       userId,
       agentId,
       role: "assistant",
-      content: generated.text.trim(),
+      content,
       inputMode: "text",
       toolCalls: recordedToolCalls.length ? recordedToolCalls : null,
     })
@@ -378,7 +396,7 @@ export async function runAgentTurn(
   await db
     .update(schema.agentConversations)
     .set({
-      lastMessagePreview: generated.text.trim().slice(0, 140),
+      lastMessagePreview: content.slice(0, 140),
       lastMessageAt: new Date(),
       updatedAt: new Date(),
     })
