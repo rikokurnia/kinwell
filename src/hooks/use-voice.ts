@@ -6,6 +6,7 @@ import {useCare} from './use-care'
 export type Clip = {blob:Blob; seconds:number; url:string}
 export type VoiceDraft = Pick<CreateDailyCheckInInput,'mood'|'measurements'> & {
   text:string
+  segments?:{startSeconds:number;endSeconds:number;text:string;speaker:string}[]
   summary?:string
   actionItems?:string[]
 }
