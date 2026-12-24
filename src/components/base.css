@@ -33,8 +33,17 @@ body{margin:0}
 @media(hover:hover){.primary:hover{filter:brightness(1.1);box-shadow:0 5px 11px #0544ed35}.outline-btn:hover,.soft:hover{background:#e2f0ff}.team-row:hover,.record:hover,.visit:hover,.metric:hover,.switcher button:hover,.week button:hover,.list-item:is(button):hover{background-color:#e8f5ff}.companion-heading:hover .cat{transform:rotate(-4deg) scale(1.045)}}
 .cat{display:inline-block;flex-shrink:0;aspect-ratio:1;transition:transform .25s;pointer-events:none}
 .cat img{width:100%;height:auto}
-.cat.listening{animation:bounce .65s ease-in-out infinite alternate}
-.cat.thinking{animation:bounce 1s ease-in-out infinite alternate-reverse}
+@media (prefers-reduced-motion: no-preference) {
+  picture.cat img { transform-origin: 50% 76%; }
+  .cat[data-companion="milo"] { --lean: -3deg; --pace: 3.8s; }
+  .cat[data-companion="luna"] { --lean: 2deg; --pace: 5s; }
+  .cat[data-companion="nori"] { --lean: 3deg; --pace: 4.4s; }
+  .cat.idle[data-companion="milo"] img { animation: curious-tilt 8.7s ease-in-out infinite; }
+  .cat.idle[data-companion="luna"] img { animation: quiet-nod 10.3s ease-in-out -4s infinite; }
+  .cat.idle[data-companion="nori"] img { animation: gentle-sway 9.2s ease-in-out -1.7s infinite; }
+  .cat.listening img { animation: attentive var(--pace) ease-in-out infinite; }
+  .cat.thinking img { animation: pondering var(--pace) ease-in-out infinite; }
+}
 .art{flex-shrink:0;object-fit:contain}
 .brand{font-size:2em;gap:.15em;letter-spacing:-.055em}
 .brand svg{transform:rotate(12deg)}
@@ -57,7 +66,31 @@ body{margin:0}
 .kin summary,.transcript button{font-weight:720;color:var(--blue)}
 .transcript>div{margin-top:.85em}
 @keyframes drift{to{transform:translate(12%,5%)}}
-@keyframes bounce{to{transform:translateY(-6%) rotate(5deg)}}
+@keyframes curious-tilt {
+  0%, 21%, 54%, 100% { transform: none; }
+  33% { transform: translateY(-1.2%) rotate(-2.7deg); }
+  41% { transform: translateY(-.9%) rotate(-2.4deg); }
+}
+@keyframes quiet-nod {
+  0%, 36%, 68%, 100% { transform: none; }
+  49% { transform: translateY(1.6%) rotate(1.1deg); }
+  59% { transform: translateY(-.4%); }
+}
+@keyframes gentle-sway {
+  0%, 18%, 79%, 100% { transform: none; }
+  39% { transform: translate(1.2%,-.6%) rotate(1.8deg); }
+  62% { transform: translateX(-.8%) rotate(-1deg); }
+}
+@keyframes attentive {
+  0%, 90%, 100% { transform: none; }
+  24%, 48% { transform: translateY(-1.5%) rotate(var(--lean)); }
+  63% { transform: translateY(.7%) rotate(var(--lean)); }
+}
+@keyframes pondering {
+  0%, 100% { transform: none; }
+  32%, 52% { transform: translateY(-2%) rotate(calc(-1 * var(--lean))); }
+  80% { transform: translateY(.5%); }
+}
 @keyframes appear{from{opacity:0;transform:translateY(8px)}}
 @keyframes beat{50%{transform:scale(1.13)}}
 @media(prefers-reduced-motion:reduce){.kin *,.kin:before,.kin:after{animation:none!important;transition:none!important}}

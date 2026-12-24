@@ -8,7 +8,7 @@ import {Dialog,DialogContent,DialogTrigger} from './ui/dialog'
 export function Cat({id,size=112,state='idle',animated=true}:{id:AgentId|'trio';size?:number;state?:string;animated?:boolean}){
  const still='/assets/avatars/'+id+'.webp'
  if(!animated)return <span className={'cat '+state} style={{width:size}}><img alt="" width={size} height={size} decoding="async" loading="lazy" src={still}/></span>
- return <picture className={'cat '+state} style={{width:size}}>
+ return <picture data-companion={id} className={'cat '+state} style={{width:size}}>
  <source media="(prefers-reduced-motion:reduce)" srcSet={still}/>
  <img alt="" width={size} height={size} decoding="async" src={'/assets/'+id+(id==='trio'?'':'-small')+'.webp'}/>
  </picture>

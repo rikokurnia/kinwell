@@ -65,7 +65,7 @@ export function Messages({id,choose,close,voice}:Props){
  <div className="chat-name row spread"><span><strong>{name}</strong> · AI companion</span><Button variant="ghost" size="icon" aria-label="Read last reply aloud" onClick={()=>read(thread.findLast(m=>m.role==='assistant')?.content||'No replies yet')}><Volume2 size={20}/></Button></div>
  <div className="messages" ref={end} role="log"><span className="badge">{thread.at(-1)?.createdAt?new Date(thread.at(-1)!.createdAt!).toLocaleDateString('en-US',{month:'short',day:'numeric'}):'Today'}</span>
  {thread.length?thread.map(bubble):<p>Say hello to {name}.</p>}{pending&&bubble({role:'user',content:pending},-1)}
- {(thinking||rec.listening)&&<div className="row"><Cat id={id} size={62} state="listening"/><Effect name={thinking?'thinking':'listening'}/>{thinking?'Thinking…':'Listening…'}</div>}</div>
+ {(thinking||rec.listening)&&<div className="row"><Cat id={id} size={62} state={thinking?'thinking':'listening'}/><Effect name={thinking?'thinking':'listening'}/>{thinking?'Thinking…':'Listening…'}</div>}</div>
  {rec.warning&&<small role="alert">{rec.warning}</small>}
  <form className="composer row" onSubmit={async e=>{
  e.preventDefault()
