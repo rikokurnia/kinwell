@@ -60,9 +60,14 @@ export function CareProvider({children}:{children:React.ReactNode}){
  if(lock.current)return false
  lock.current=true;setBusy(true)
  try{
- if(care.demo){client.setQueryData<Care>(['care'],old=>{const next=structuredClone(old!);edit(next);return next})}
+ const agent=agents.find(id=>path==='agents/'+id+'/messages')
+ if(care.demo && agent){
+   const {demoConversation}=await import('@/lib/api-client/demo-chat')
+   const next=await demoConversation(care,agent,(body as {content:string}).content)
+   client.setQueryData(['care'],next)
+ }
+ else if(care.demo){client.setQueryData<Care>(['care'],old=>{const next=structuredClone(old!);edit(next);return next})}
  else {
-  const agent=agents.find(id=>path==='agents/'+id+'/messages')
   if(agent){
    const turn=await api<ChatTurn>(path,body,method)
    if(!turn.assistantMessage?.content?.trim())throw new Error('No reply came through. Please try again.')

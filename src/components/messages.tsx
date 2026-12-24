@@ -4,10 +4,9 @@ import {motion} from 'motion/react'
 import type {AgentId} from '@/contracts'
 import {agents,companions,time,type Chat} from '@/lib/api-client/models'
 import {synthesizeVoice} from '@/lib/api-client/client'
-import {sampleReply} from '@/lib/api-client/sample'
 import {useCare} from '@/hooks/use-care'
 import {useDictation} from '@/hooks/use-voice'
-import {Login} from './account'
+import {CareSettings} from './account'
 import {Brand,Cat,Effect,Modal} from './companions'
 import {Bars} from './metrics'
 import {Button} from './ui/button'
@@ -70,7 +69,7 @@ export function Messages({id,choose,close,voice}:Props){
  }
  return <aside className="chat panel"><header className="row spread"><h2>Messages</h2><Button variant="ghost" size="icon" aria-label="Close messages" onClick={close}><X className="desktop-only"/><ChevronLeft className="mobile-only"/></Button></header>
  <div className="switcher">{agents.map(a=><button key={a} onClick={()=>choose(a)} aria-pressed={id===a}>{id===a&&<motion.span className="selection" layoutId="agent" transition={{type:'spring',bounce:.18,duration:.4}}/>}<Cat id={a} size={80} state={a===id?(rec.listening?'listening':thinking?'thinking':'idle'):'idle'}/><span>{companions[a].name}</span></button>)}</div>
- <div className="chat-name row spread"><span><strong>{name}</strong> {care.demo?'· Demo':'· AI companion'}</span>{care.demo&&<Modal title="Sign in to Kinavi" trigger={<Button variant="soft" size="sm">Sign in for AI</Button>}><p>Demo chats use sample replies. Sign in for live answers and saved conversations.</p><Login/></Modal>}<Button variant="ghost" size="icon" aria-label="Read last reply aloud" onClick={()=>read(thread.findLast(m=>m.role==='assistant')?.content||'No replies yet')}><Volume2 size={20}/></Button></div>
+ <div className="chat-name row spread"><span><strong>{name}</strong> {care.demo?'· Demo':'· AI companion'}</span>{care.demo&&<CareSettings/>}<Button variant="ghost" size="icon" aria-label="Read last reply aloud" onClick={()=>read(thread.findLast(m=>m.role==='assistant')?.content||'No replies yet')}><Volume2 size={20}/></Button></div>
  <div className="messages" ref={end} role="log"><span className="badge">{thread.at(-1)?.createdAt?new Date(thread.at(-1)!.createdAt!).toLocaleDateString('en-US',{month:'short',day:'numeric'}):'Today'}</span>
  {thread.length?thread.map(bubble):<p>Say hello to {name}.</p>}{pending&&bubble({role:'user',content:pending},-1)}
  {(thinking||rec.listening)&&<div className="row"><Cat id={id} size={62} state={thinking?'thinking':'listening'}/><Effect name={thinking?'thinking':'listening'}/>{thinking?'Thinking…':'Listening…'}</div>}</div>
@@ -80,8 +79,7 @@ export function Messages({id,choose,close,voice}:Props){
  const content=draft.trim()
  if(!content||busy||thinking)return
  send(content);set('');think(true)
- if(care.demo)await new Promise(resolve=>setTimeout(resolve,700))
- const saved=await change('agents/'+id+'/messages',{content,inputMode:spoken?'voice':'text',stream:false},c=>{c.threads[id].push({role:'user',content},{role:'assistant',content:sampleReply(c,id,content),chart:id==='nori'&&/sleep/.test(content.toLowerCase())})},'POST','')
+ const saved=await change('agents/'+id+'/messages',{content,inputMode:spoken?'voice':'text',stream:false},()=>{},'POST','')
  if(!saved)set(content)
  else speak(false)
  send('');think(false)

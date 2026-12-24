@@ -1,6 +1,6 @@
 import type { Care,Session,Visit } from './models'
 import {dateKey,day,elapsed} from './models'
-import type {AgentId, HealthChartsResponse} from '@/contracts'
+import type {HealthChartsResponse} from '@/contracts'
 
 export function sampleCharts():HealthChartsResponse{
  const days=Array.from({length:30},(_,i)=>({date:dateKey(day(i-29)),label:String(day(i-29).getDate())}))
@@ -31,10 +31,4 @@ export function sampleCare():Care{
  checks:[{id:'1',createdAt:day(0,8).toISOString(),mood:'good',summary:'Slept well and took a short walk.',notes:null}],charts:sampleCharts(),
  sessions:[sampleSession('1','Cardiology follow-up',-6,'Dr. Emily Carter'),sampleSession('2','Medication check',-19,'Dr. James Lee'),sampleSession('3','Blood pressure review',-42,'Dr. Emily Carter')],
  threads:{milo:[{role:'assistant',content:'Ready for tomorrow’s visit?'}],luna:[{role:'assistant',content:'Your visit summary is ready.'}],nori:[{role:'assistant',content:'Hi Alice! You finished your morning check-in.'},{role:'user',content:'How did I sleep?'},{role:'assistant',content:'You logged 7 hours and 45 minutes last night.',chart:true},{role:'assistant',content:'Your next check-in is at 7 PM.'}]}}
-}
-export function sampleReply(c:Care,id:AgentId,msg:string){
- if(id==='milo'){const v=c.visits[0];return v?'Your next visit is '+v.specialty+' with '+v.doctorName+'. '+(v.prepTasks?.find(t=>!t.completed)?.title??'Your checklist is complete')+'.':'You can add an appointment in my planner.'}
- if(id==='luna')return c.sessions[0]?.summary||'I can help you review your visit notes.'
- if(/sleep|rest/i.test(msg))return 'Your last sleep entry was '+c.charts.sleep.latestFormatted+'.'
- return 'Thanks for sharing, '+c.person.preferredName+'. '+(c.tasks.find(t=>!t.completed)?.title??'All tasks complete')+' is what I see on your routine.'
 }
