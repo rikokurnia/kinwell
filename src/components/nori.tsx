@@ -1,7 +1,10 @@
 import {TaskEditor} from './task-editor'
 import dynamic from 'next/dynamic'
+import {useQuery} from '@tanstack/react-query'
+import {api} from '@/lib/api-client/client'
+import type {DailyCheckIn} from '@/contracts'
 import {useState} from 'react'
-import {ArrowRight,Mic,Plus} from 'lucide-react'
+import {ArrowRight,History,Mic,Plus} from 'lucide-react'
 import {useCare} from '@/hooks/use-care'
 import {useRecorder,upload} from '@/hooks/use-voice'
 import {dateKey,day,shortDate,sleepTime,time,uid} from '@/lib/api-client/models'
@@ -69,6 +72,30 @@ function CheckIn({close}:{close:()=>void}){
  <div className="grid grid-cols-2 gap-3">{([['systolic','Systolic',50,260],['diastolic','Diastolic',30,160],['pulse','Pulse (bpm)',30,220],['sleep','Sleep (hours)',0,24],['steps','Steps',0,100000]] as const).map(([k,label,min,max])=><label key={k}>{label}<input type="number" min={min} max={max} name={k} value={readings[k]??''} onChange={e=>setReadings({...readings,[k]:e.target.value})} step={k==='sleep'?'any':1}/></label>)}</div></fieldset>
  {error&&<p role="alert">{error}</p>}<Button disabled={busy||voice.recording||voice.pending}>{busy?'Saving…':'Save check-in'}</Button></form>
 }
+function CheckInHistory(){
+ const {care}=useCare()
+ const [open,show]=useState(false)
+ const query=useQuery({
+   queryKey:['care','check-ins'],enabled:open&&!care.demo,
+   queryFn:()=>api<DailyCheckIn[]>('nori/check-ins')
+ })
+ const checks=care.demo?care.checks:query.data
+ return <Modal title="Check-in history" open={open} onOpenChange={show}
+  trigger={<Button variant="soft"><History/>Check-in history</Button>}>
+  <div className="history-list">
+   {query.isError?<Button onClick={()=>query.refetch()}>Try again</Button>:
+    !checks?<p role="status">Loading check-ins…</p>:
+    !checks.length?<p>No check-ins yet.</p>:checks.map(check=>
+     <article className="history-row" key={check.id}>
+      <small>{shortDate(check.createdAt)} at {time(check.createdAt)}</small>
+      <strong>{check.mood||'Daily check-in'}</strong>
+      <p>{check.notes||check.summary}</p>
+      {check.audioRecordingId&&<audio className="w-full mt-2" controls preload="none"
+        src={'/api/voice/recordings/'+check.audioRecordingId+'/playback'}/>}
+     </article>)}
+  </div>
+ </Modal>
+}
 export function Nori({full=false,open}:{full?:boolean;open:()=>void}){
  const {care,change,busy}=useCare()
  const [range,setRange]=useState(7)
@@ -100,7 +127,7 @@ export function Nori({full=false,open}:{full?:boolean;open:()=>void}){
  <Button variant="ghost" size="sm" onClick={()=>setReminder('follow_up')}><Plus/>Add task</Button>
  <Button variant="soft" size="sm" onClick={()=>setReminder('medication')}><Plus/>Medication reminder</Button></div>}</div>
  {full?<><Button onClick={()=>show(true)}><Mic/>Start voice check-in</Button>
- <div className="surface"><h3>Recent check-ins</h3>{care.checks.length?care.checks.map(c=><div className="list-item" key={c.id}><b>{shortDate(c.createdAt)} · {time(c.createdAt)} · {c.mood}</b><p>{c.summary||c.notes}</p></div>):<p>No check-ins yet.</p>}</div></>:<Button onClick={open}>View check-ins<ArrowRight/></Button>}</div>
+ <CheckInHistory/><div className="surface"><h3>Recent check-ins</h3>{care.checks.length?care.checks.slice(0,3).map(c=><div className="list-item" key={c.id}><b>{shortDate(c.createdAt)} · {time(c.createdAt)}{c.mood?' · '+c.mood:''}</b><p>{c.summary||c.notes}</p></div>):<p>No check-ins yet.</p>}</div></>:<Button onClick={open}>View check-ins<ArrowRight/></Button>}</div>
  <Modal title="Daily check-in" open={check} onOpenChange={show}><CheckIn close={()=>show(false)}/></Modal>
  <Modal title={reminder==='medication'?'Medication reminder':'Add task'} open={!!reminder} onOpenChange={v=>{if(!v)setReminder(undefined)}}><form className="stack" onSubmit={async e=>{
  e.preventDefault();const f=new FormData(e.currentTarget),title=String(f.get('title')).trim(),scheduledTime=String(f.get('time')),scheduledLabel=time(dateKey(day())+'T'+scheduledTime)
