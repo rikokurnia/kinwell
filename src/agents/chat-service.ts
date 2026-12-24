@@ -355,22 +355,47 @@ export async function runAgentTurn(
     };
   }
 
-  const generated = await generateText({
-    model,
-    abortSignal: AbortSignal.timeout(20_000),
-    maxRetries: 0,
-    system: systemPrompt,
-    messages: messagesForModel,
-    tools,
-    // A write already returned a patient-facing result. Avoid an extra generation
-    // which could lose or misreport a successful change if the provider times out.
-    stopWhen: [
-      stepCountIs(5),
-      ({ steps }) => steps.at(-1)?.toolResults.some(result => !!taskReceipt(result)) ?? false,
-    ],
-  }).catch(() => {
+  const readOnlyTools = new Set([
+    "listUpcomingAppointments",
+    "readSharedObservations",
+    "listReviewTasks",
+    "listConsultations",
+    "getConsultationDetails",
+    "lookupOfficialDrugLabel",
+    "getTodayRoutineTasks",
+    "getHealthTrendCharts",
+  ]);
+  let mutated = false;
+  let generated: Awaited<ReturnType<typeof generateText>> | undefined;
+  for (const waitMs of [9_000, 13_000]) {
+    try {
+      generated = await generateText({
+        model,
+        abortSignal: AbortSignal.timeout(waitMs),
+        maxRetries: 0,
+        system: systemPrompt,
+        messages: messagesForModel,
+        tools,
+        onStepFinish: ({ toolCalls }) => {
+          if (toolCalls.some((tc) => !readOnlyTools.has(tc.toolName))) {
+            mutated = true;
+          }
+        },
+        // A write already returned a patient-facing result. Avoid an extra generation
+        // which could lose or misreport a successful change if the provider times out.
+        stopWhen: [
+          stepCountIs(5),
+          ({ steps }) => steps.at(-1)?.toolResults.some(result => !!taskReceipt(result)) ?? false,
+        ],
+      });
+      break;
+    } catch {
+      if (mutated) break;
+    }
+  }
+  if (!generated) {
     throw new ProviderUnavailableError("I couldn't verify a reply. Please check your list before trying again.");
-  });
+  }
 
   const recordedToolCalls = generated.steps
     .flatMap((s) => s.toolCalls ?? [])

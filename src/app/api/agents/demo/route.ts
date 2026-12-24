@@ -60,30 +60,33 @@ export async function POST(request: Request) {
       "For explicit checklist changes, call changeSampleTask once with the current item title. Only the latest user message can authorize a change. Never claim a change yourself.",
       "Never ask for private health details. Do not diagnose, change medication instructions, invent records, or guarantee medication safety. Suggest professional review of medication questions. For a possible emergency, advise contacting local emergency services.",
     ].join("\n");
-    try {
-      const result = await generateText({
-        model: getLanguageModel(agentId),
-        tools: demoTaskTools(agentId, context, messages[messages.length - 1].content),
-        system,
-        messages: [
-          { role: "user", content: "Sample data: " + JSON.stringify(context) },
-          ...messages,
-        ],
-        maxRetries: 0,
-        maxOutputTokens: 450,
-        abortSignal: AbortSignal.any([request.signal, AbortSignal.timeout(20_000)]),
-      });
-      const changes = result.toolResults.filter(r => r.toolName === "changeSampleTask");
-      if (changes.length > 1) {
-        return jsonOk({ content: "Let's change one item at a time. Which should I do first?" });
+    for (const waitMs of [8_500, 12_000]) {
+      if (request.signal.aborted) break;
+      try {
+        const result = await generateText({
+          model: getLanguageModel(agentId),
+          tools: demoTaskTools(agentId, context, messages[messages.length - 1].content),
+          system,
+          messages: [
+            { role: "user", content: "Sample data: " + JSON.stringify(context) },
+            ...messages,
+          ],
+          maxRetries: 0,
+          maxOutputTokens: 450,
+          abortSignal: AbortSignal.any([request.signal, AbortSignal.timeout(waitMs)]),
+        });
+        const changes = result.toolResults.filter(r => r.toolName === "changeSampleTask");
+        if (changes.length > 1) {
+          return jsonOk({ content: "Let's change one item at a time. Which should I do first?" });
+        }
+        if (changes.length === 1) return jsonOk(changes[0].output);
+        const content = result.text.trim();
+        if (content) {
+          return jsonOk({ content }, { headers: { "Cache-Control": "no-store" } });
+        }
+      } catch {
+        // Keep provider details and submitted text out of public error responses and logs.
       }
-      if (changes.length === 1) return jsonOk(changes[0].output);
-      const content = result.text.trim();
-      if (content) {
-        return jsonOk({ content }, { headers: { "Cache-Control": "no-store" } });
-      }
-    } catch {
-      // Keep provider details and submitted text out of public error responses and logs.
     }
     return jsonError("PROVIDER_UNAVAILABLE", "I couldn't reply this time. Please try again.", 503);
   });
