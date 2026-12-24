@@ -4,7 +4,7 @@ export const metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"),
   openGraph: {
     siteName: "Kinavi",
-    title: "Kinavi ? Your care companions",
+    title: "Kinavi · Your care companions",
     description: "Prepare for visits, review appointments and share updates with family.",
     images: [{ url: "/assets/kinavi.webp", alt: "Kinavi" }],
   },
