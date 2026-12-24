@@ -5,7 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import "@fontsource-variable/mona-sans";
 import "@/components/landing/landing.css";
 
-export const metadata = { icons: { icon: "/assets/avatars/milo.webp" } };
+export const metadata = { icons: { icon: "/assets/kinavi.png" } };
 
 export default function InformationLayout({ children }: { children: ReactNode }) {
   return (

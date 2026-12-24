@@ -8,7 +8,7 @@ import { LandingMotion } from "@/components/landing/motion";
 export const metadata = {
   title: "Kinavi — Your AI companion for doctor visits",
   description: "Prepare for appointments, revisit what your doctor said and keep up with daily care. Share a read-only summary with family.",
-  icons: { icon: "/assets/avatars/milo.webp" },
+  icons: { icon: "/assets/kinavi.png" },
 };
 
 export default function HomePage() {

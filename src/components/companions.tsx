@@ -1,5 +1,5 @@
 import {motion} from 'motion/react'
-import {Check,ChevronRight,PawPrint} from 'lucide-react'
+import {Check,ChevronRight} from 'lucide-react'
 import {companions,count} from '@/lib/api-client/models'
 import type {AgentId} from '@/contracts'
 import {useCare} from '@/hooks/use-care'
@@ -15,7 +15,7 @@ export function Cat({id,size=112,state='idle',animated=true}:{id:AgentId|'trio';
 }
 export function IconArt({id,size=48}:{id:string;size?:number}){return <img className="art" width={size} height={size} decoding="async" loading="lazy" style={{width:size}} src={'/assets/icons/'+id+'.webp'} alt=""/>}
 export function Effect({name}:{name:'listening'|'thinking'|'saved'}){return <picture><source media="(prefers-reduced-motion: reduce)" srcSet={'/assets/fx/'+name+'.png'}/><img src={'/assets/fx/'+name+'.webp'} width={56} decoding="async" alt=""/></picture>}
-export function Brand(){return <span className="brand row">Kinwell<PawPrint size="0.79em" color="var(--blue)" fill="var(--blue)"/></span>}
+export function Brand(){return <img className="kinavi-logo" alt="Kinavi" src="/assets/kinavi.webp" width="110" height="48"/>}
 export function Heading({id,open}:{id:AgentId;open?:()=>void}){
  const c=companions[id]
  const content=<><Cat id={id} size={154}/><div><h2>{c.name}</h2><p>{c.role}</p></div></>
@@ -27,7 +27,7 @@ export function Tasks({title,items,toggle,mode='linear'}:{title:string;items:Ite
  const done=count(items)
  const pct=(100*done/(items.length||1))+'%'
  return <div className={'tasks mode-'+mode}><div className="row spread"><h3>{title}</h3>
- {mode==='steps'?<IconArt id="capsule" size={66}/>:<div className="row progress"><span style={mode==='ring'?{background:'conic-gradient(#ff8208 '+pct+',#dce0e6 0)'}:{}}>{mode==='linear'&&<motion.i animate={{width:pct}}/>}</span>{done}/{items.length}</div>}</div>
+ {mode==='steps'?<IconArt id="capsule" size={66}/>:<div className="row progress"><span style={mode==='ring'?{background:'conic-gradient(#ff922a calc('+pct+' * var(--completion)),#f1ede9 0)'}:{}}>{mode==='linear'&&<motion.i initial={{width:0}} animate={{width:pct}} transition={{duration:1,delay:.32}}/>}</span>{done}/{items.length}</div>}</div>
  {mode==='steps'&&<div className="row progress">{items.map(t=><span key={t.id} className={t.completed?'filled':''}/>)}{done}/{items.length}</div>}
  <div className="checks">{items.map(t=><label key={t.id} className="row"><input type="checkbox" checked={t.completed} disabled={busy} onChange={()=>toggle(t)}/><span className="box">{t.completed&&<Check/>}</span><span className="grow">{t.title}</span>{t.scheduledLabel&&<span>{t.scheduledLabel}</span>}</label>)}</div>
  {!items.length&&<p>No tasks yet.</p>}</div>

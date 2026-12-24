@@ -1,9 +1,9 @@
 import Providers from '@/components/providers'
 import './family.css'
 export const metadata = {
-  title: 'Kinwell · Family dashboard',
+  title: 'Kinavi · Family dashboard',
   referrer: 'no-referrer',
   robots: { index: false, follow: false },
-  icons: { icon: '/assets/icons/paw.webp' },
+  icons: { icon: '/assets/kinavi.png' },
 }
 export default function Layout({children}:{children:React.ReactNode}){return <Providers><main className="family">{children}</main></Providers>}

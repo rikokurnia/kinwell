@@ -7,21 +7,21 @@ import {synthesizeVoice} from '@/lib/api-client/client'
 import {sampleReply} from '@/lib/api-client/sample'
 import {useCare} from '@/hooks/use-care'
 import {useDictation} from '@/hooks/use-voice'
-import {Cat,Effect} from './companions'
+import {Brand,Cat,Effect} from './companions'
 import {Bars} from './metrics'
 import {Button} from './ui/button'
 
 export function Inbox({open,profile}:{open:(id:AgentId,voice?:boolean)=>void;profile:React.ReactNode}){
  const {care}=useCare()
  const h=new Date().getHours()
- return <div className="inbox"><header className="row spread"><h2>Kinwell</h2>{profile}</header>
+ return <div className="inbox"><header className="row spread"><Brand/>{profile}</header>
  <h1>Good {h<12?'morning':h<17?'afternoon':'evening'},<br/>{care.person.preferredName}!</h1>
  <h3>Your AI companions</h3>
  {agents.map((id,i)=>{
  const c=companions[id],msg=care.threads[id].at(-1)
  return <button className="thread row" key={id} onClick={()=>open(id)}><Cat id={id} size={108}/><div className="min-w-0 grow"><span className="row spread"><strong>{c.name}</strong>{msg?.createdAt?time(msg.createdAt):care.demo?['9:30','9:15','8:00'][i]:''}</span><b className="badge">{c.badge}</b><p className="truncate">{msg?.content||'Start a conversation'}</p></div></button>
  })}
- <Button variant="soft" onClick={()=>open('nori',true)}><Mic/>Talk to Kinwell</Button></div>
+ <Button variant="soft" onClick={()=>open('nori',true)}><Mic/>Talk to Kinavi</Button></div>
 }
 type Props={id:AgentId;choose:(id:AgentId)=>void;close:()=>void;voice?:boolean}
 export function Messages({id,choose,close,voice}:Props){
