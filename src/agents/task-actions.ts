@@ -12,18 +12,28 @@ function words(value: string) {
 }
 
 export function sameTitle(a: string, b: string) {
-  return words(a) === words(b);
+  const normalized = words(a);
+  return normalized ? normalized === words(b) : a.trim() === b.trim();
 }
 
 export function canRemove(request: string, title: string) {
   const text = words(request.replaceAll("’", "'"));
-  if (/\b(no|never|not|don t|dont|do nt|shouldn t|shouldnt|can t|cant|avoid|without|instead of|keep|how|what if|if i)\b/.test(text)) {
+  if (/\b(no|never|not|don t|dont|do nt|shouldn t|shouldnt|can t|cant|avoid|without|instead of|keep|how|what if|if i|why|did you|should i|can i|could i)\b/.test(text)) {
     return false;
   }
-  if (!/\b(remove|delete|erase|discard|cancel|drop|take off)\b/.test(text)) return false;
-  // A model's proposed task ID alone is never permission to delete it.
+  // Match the named object of a direct request, not a different item mentioned
+  // elsewhere in the conversation, or a longer title with the same prefix.
+  const verb = /\b(remove|delete|erase|discard|cancel|drop|take off)\b/.exec(text);
+  if (!verb) return false;
+  const object = text.slice(verb.index + verb[0].length).trim();
   const target = words(title);
-  return target.length > 0 && (" " + text + " ").includes(" " + target + " ");
+  if (!target) return false;
+  const start = (" " + object + " ").indexOf(" " + target + " ");
+  if (start === -1) return false;
+  const prefix = object.slice(0, start).trim();
+  const suffix = object.slice(start + target.length).trim();
+  if (prefix && !/^(the|my|a|prep|visit|medicine|review|checklist|daily|routine|task|item|question|reminder|called|named|for|to| )+$/.test(prefix)) return false;
+  return !suffix || /^(from|on|off|at|please|today|task|reminder|item|question|for|now)\b/.test(suffix);
 }
 
 export const clarifyRemoval = blocked(
