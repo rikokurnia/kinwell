@@ -17,7 +17,7 @@ export type Session=Pick<Consultation,'id'|'title'|'doctorName'|'recordedAt'|'st
  medicationReviews?:Review[]
  transcriptSegments?:Pick<TranscriptSegment,'speaker'|'text'|'startSeconds'>[]
 }
-export type Chat=Pick<AgentMessage,'role'|'content'>&{createdAt?:string;chart?:boolean}
+export type Chat=Pick<AgentMessage,'role'|'content'>&{id?:string;createdAt?:string;chart?:boolean}
 export type Care={
  demo:boolean
  syncUpdatedAt?:string

@@ -2,6 +2,8 @@
 import { createContext,useContext,useState,useEffect,useRef } from "react"
 import {useQuery,useQueryClient} from "@tanstack/react-query"
 import {api,loadCare} from "@/lib/api-client/client"
+import {mergeChatTurn, type ChatTurn} from '@/lib/api-client/chat'
+import {agents} from '@/lib/api-client/models'
 import type {SyncStatus} from "@/contracts"
 import type {Care} from "@/lib/api-client/models"
 import {Button} from '@/components/ui/button'
@@ -33,7 +35,19 @@ export function CareProvider({children}:{children:React.ReactNode}){
  lock.current=true;setBusy(true)
  try{
  if(care.demo){client.setQueryData<Care>(['care'],old=>{const next=structuredClone(old!);edit(next);return next})}
- else {await api(path,body,method);await client.invalidateQueries({queryKey:['care']})}
+ else {
+  const agent=agents.find(id=>path==='agents/'+id+'/messages')
+  if(agent){
+   const turn=await api<ChatTurn>(path,body,method)
+   if(!turn.assistantMessage?.content?.trim())throw new Error('No reply came through. Please try again.')
+   await client.cancelQueries({queryKey:['care']})
+   client.setQueryData<Care>(['care'],old=>old&&mergeChatTurn(old,agent,turn))
+   if(turn.toolResults?.length)void client.invalidateQueries({queryKey:['care']})
+  }else{
+   await api(path,body,method)
+   await client.invalidateQueries({queryKey:['care']})
+  }
+ }
  if(message)notify(message)
  return true
  }catch(e){notify(e instanceof Error?e.message:'Unable to save. Please try again.');return false}
