@@ -2,8 +2,6 @@ import { z } from "zod";
 import { AudioPurposeSchema } from "@/contracts/voice";
 import { ValidationError } from "./http";
 
-const maxAudioBytes = 4_000_000;
-const maxMultipartBytes = maxAudioBytes + 16_384;
 const recordingSchema = z.object({
   purpose: AudioPurposeSchema.exclude(["tts_output"]),
   durationSeconds: z.coerce.number().int().min(1).max(600),
@@ -23,12 +21,14 @@ function audioType(file: File, bytes: Buffer) {
   throw new ValidationError("This recording could not be read. Record again or enter text.");
 }
 
-export async function readRecording(request: Request) {
+export async function readRecording(request: Request, mode: "real" | "demo" = "real") {
+  const maxAudioBytes = mode === "demo" ? 1_200_000 : 4_000_000;
+  const maxMultipartBytes = maxAudioBytes + 16_384;
   const contentType = request.headers.get("content-type") ?? "";
   if (!/^multipart\/form-data;/i.test(contentType) || !request.body) {
     throw new ValidationError("Attach a microphone recording.");
   }
-  const tooLarge = new ValidationError("The recording is too large. Use a shorter clip under 4 MB.");
+  const tooLarge = new ValidationError("The recording is too large. Please try a shorter clip.");
   if (Number(request.headers.get("content-length")) > maxMultipartBytes) throw tooLarge;
 
   // Enforce the same limit on chunked requests before allocating multipart fields.
@@ -57,6 +57,9 @@ export async function readRecording(request: Request) {
   });
   if (!recording.success) {
     throw new ValidationError("Choose a recording type and record between 1 second and 10 minutes.");
+  }
+  if (mode === "demo" && recording.data.durationSeconds > 60) {
+    throw new ValidationError("Demo recordings can last up to one minute.");
   }
   const file = form.get("file");
   if (!(file instanceof File) || file.size < 32) throw new ValidationError("No audio was captured.");
