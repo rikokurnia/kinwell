@@ -2,6 +2,7 @@ import { tool, type ToolSet } from "ai";
 import { z } from "zod";
 import type { AgentId } from "@/contracts/common";
 import { routineTools } from "./routine-tools";
+import { visitTools } from "./visit-tools";
 import { listSharedMemories, recordSharedMemory } from "@/server/context-hub";
 import {
   activateCarePlan,
@@ -10,8 +11,6 @@ import {
 } from "@/server/luna-service";
 import {
   createAppointment,
-  createDoctorQuestion,
-  createPrepTask,
   generateAppointmentPrep,
   listAppointments,
 } from "@/server/milo-service";
@@ -58,35 +57,7 @@ export function buildToolsForAgent(agentId: AgentId, userId: string, request: st
             autoGeneratePrep: true,
           }),
       }),
-      addPreparationTask: tool({
-        description: "Add a checklist item to help the patient prepare for an appointment.",
-        inputSchema: z.object({
-          appointmentId: z.string().uuid(),
-          title: z.string(),
-        }),
-        execute: async (input) =>
-          createPrepTask(userId, input.appointmentId, {
-            title: input.title,
-            source: "ai_suggestion",
-          }),
-      }),
-      addDoctorQuestion: tool({
-        description:
-          "Add a suggested question for the patient to ask their doctor at an appointment.",
-        inputSchema: z.object({
-          appointmentId: z.string().uuid(),
-          question: z.string(),
-          rationale: z.string().optional(),
-        }),
-        execute: async (input) =>
-          createDoctorQuestion(userId, input.appointmentId, {
-            question: input.question,
-            rationale: input.rationale ?? null,
-            sourceAgentId: "milo",
-            dataSource: "ai_suggestion",
-            confirmationStatus: "unconfirmed",
-          }),
-      }),
+      ...visitTools(userId, request),
       generateAppointmentPreparation: tool({
         description:
           "Generate preparation tasks and doctor questions using recent observations shared by Nori and pending reviews from Luna.",
