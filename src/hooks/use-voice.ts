@@ -96,7 +96,7 @@ export function useRecorder(purpose:AudioPurpose,onDraft:(draft:VoiceDraft)=>voi
         device.stream.getTracks().forEach(t=>t.stop())
         if(!mounted.current||failed)return
         record(false)
-        const blob=new Blob(parts,{type:device.mimeType})
+        const blob=new Blob(parts,{type:device.mimeType||parts[0]?.type||'audio/webm'})
         if(!blob.size){warn('No sound was captured. Please try again.');return}
         const audio={blob,seconds:Math.min(limit,Math.max(1,Math.round((Date.now()-start)/1000))),url:URL.createObjectURL(blob)}
         setClip(audio)
