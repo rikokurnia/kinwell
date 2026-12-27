@@ -14,7 +14,10 @@ import { AGENT_METADATA, buildAgentSystemPrompt } from "./prompts";
 import { getLanguageModel } from "./provider";
 import { buildToolsForAgent } from "./tools";
 
-const taskChanges = new Set(["changeRoutineTask", "changeVisitItem", "changeReviewTask", "rescheduleVisit"]);
+const taskChanges = new Set([
+  "changeRoutineTask", "changeVisitItem", "changeReviewTask", "rescheduleVisit",
+  "addRoutineChecklist", "addVisitChecklist", "addReviewChecklist",
+]);
 
 function taskReceipt(result: { toolName: string; output: unknown }): string | undefined {
   if (!taskChanges.has(result.toolName)) return;
