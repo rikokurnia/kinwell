@@ -1,3 +1,4 @@
+import { checklistReceipt, newItems } from "./checklist";
 import { tool } from "ai";
 import { z } from "zod";
 import type { AgentId } from "@/contracts/common";
@@ -8,7 +9,7 @@ const sampleTask = z.object({
   title: taskTitle,
   completed: z.boolean(),
 });
-const sampleList = z.object({ tasks: z.array(sampleTask).max(30) });
+const sampleList = z.object({ tasks: z.array(sampleTask).max(30), questions: z.array(taskTitle).optional() });
 const change = z.object({
   op: z.enum(["add", "edit", "complete", "reopen", "remove"]),
   title: taskTitle.describe("Current task title exactly as shown, or the title to add."),
@@ -17,13 +18,34 @@ const change = z.object({
 });
 
 export function demoTaskTools(agent: AgentId, context: string, request: string) {
-  let tasks: z.infer<typeof sampleTask>[];
+  let list: z.infer<typeof sampleList>;
   try {
-    tasks = sampleList.parse(JSON.parse(context)).tasks;
+    list = sampleList.parse(JSON.parse(context));
   } catch {
     return undefined;
   }
+  const {tasks, questions = []} = list;
   return {
+    addSampleChecklist: tool({
+      description: "Generate and add several items to the current Demo dashboard checklist when asked to make a list. For Milo mark suggested doctor questions as questions. Only Nori can assign times. Preserve existing entries and never generate clinical instructions.",
+      inputSchema: z.object({
+        items: z.array(z.object({
+          title: taskTitle,
+          kind: z.enum(["task", "question"]).optional(),
+          time: change.shape.time,
+        })).min(1).max(8),
+      }),
+      execute: async ({items}) => {
+        const additions = newItems(items, item => item.title, [...tasks.map(task => task.title), ...questions]);
+        const actions = additions.map(item => ({
+          op: "add" as const, title: item.title,
+          time: agent === "nori" ? item.time : undefined,
+          kind: agent === "milo" ? item.kind : undefined,
+        }));
+        const receipt = checklistReceipt("Demo checklist", actions.map(item => item.title));
+        return { content: receipt.message, actions };
+      },
+    }),
     changeSampleTask: tool({
       description: "Change a single item on the current demo checklist when explicitly asked. Never change clinical findings or prescriptions.",
       inputSchema: change,
