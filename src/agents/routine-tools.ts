@@ -1,3 +1,4 @@
+import { appendChecklist, newItems } from "./checklist";
 import { tool } from "ai";
 import { z } from "zod";
 import { CreateRoutineTaskSchema, RoutineTaskCategorySchema } from "@/contracts/nori";
@@ -34,6 +35,22 @@ export function routineTools(userId: string, request: string) {
           title, scheduledTime, scheduledLabel, completed,
         }));
       },
+    }),
+    addRoutineChecklist: tool({
+      description: "Generate and save a to-do list to today's dashboard when the patient asks you to make one. Use practical non-clinical tasks or actions the patient already specified. Never propose a medicine dose or change a care instruction. Choose reasonable times if the patient leaves the timing to you. A list of ideas alone needs no tool.",
+      inputSchema: z.object({
+        items: z.array(z.object({ title: taskTitle, scheduledTime: clock })).min(1).max(8),
+      }),
+      execute: async input => enqueue(input, async () => {
+        const current = await listRoutineTasks(userId);
+        const items = newItems(input.items, item => item.title, current.map(item => item.title));
+        return appendChecklist(items, "routine for today", async item => {
+          const task = await createRoutineTask(userId, CreateRoutineTaskSchema.parse({
+            ...item, dataSource: "ai_suggestion",
+          }));
+          return task.title + " at " + task.scheduledLabel;
+        });
+      }),
     }),
     changeRoutineTask: tool({
       description: "Add, complete, reopen, rename, reschedule or remove a task in today's routine. An untimed task defaults to 8 AM. Ask for a time for medication reminders. " + taskInstructions,
