@@ -14,9 +14,23 @@ A mobile-first AI healthcare companion for older adults powered by three collabo
 [![Database](https://img.shields.io/badge/Neon_Postgres-25_Tables_%2B_47_APIs-115E59?style=flat-square)](#technical-proof)
 [![Tests](https://img.shields.io/badge/Checks-0_TS_Errors_%7C_51_Vitest_Tests-16A34A?style=flat-square)](#testing-and-verification)
 
-[Open Kinavi](https://kinavi.vercel.app) · [Demo video](https://youtu.be/2jc63HXLcv0) · [Dashboard](https://kinavi.vercel.app/dashboard) · [Family mode](https://kinavi.vercel.app/family) · [GitHub](https://github.com/rikokurnia/kinwell) · [Judge walkthrough](#judge-walkthrough) · [Technical proof](#technical-proof) · [Run locally](#run-locally)
+[Open Kinavi](https://kinavi.vercel.app) · [Demo video](https://youtu.be/2jc63HXLcv0) · [Dashboard](https://kinavi.vercel.app/dashboard) · [Family mode](https://kinavi.vercel.app/family) · [GitHub](https://github.com/rikokurnia/kinwell) · [Rubric scorecard](#judging-rubric-scorecard) · [Technical proof](#technical-proof) · [Run locally](#run-locally)
 
 </div>
+
+---
+
+## Judging rubric scorecard
+
+Quick evidence map aligned with the five **ForgeHacks December 2026** judging criteria (20% each):
+
+| Criterion | How Kinavi addresses it | Verifiable proof |
+|---|---|---|
+| **1. Real-World Impact & Relevance** | Solves immediate post-visit memory loss (**40%–80%** forgotten, JRSM) for **16.2M** U.S. older adults living alone and **63M** family caregivers (AARP/NAC 2025). | [Problem & citations](#the-problem) · [2:30 Demo Video](https://youtu.be/2jc63HXLcv0) |
+| **2. Technical Implementation & AI Use** | **Not a thin wrapper:** 3-agent **Google Gemini** orchestration (`ai` v7 + `@ai-sdk/google`), structured Zod contracts, tool calling, official **openFDA** grounding, and strict non-diagnosis guardrails. | [`src/agents/`](src/agents/) · [`src/contracts/`](src/contracts/) · [`openfda.test.ts`](src/server/__tests__/openfda.test.ts) |
+| **3. Innovation & Creativity** | End-to-end continuity across **Before → During → After** visits (Nori → Luna → Milo) plus **zero-login Family Mode** via HMAC-signed HTTP-only cookies and instant revocation. | [`family-security.test.ts`](src/server/__tests__/family-security.test.ts) · [Family Mode](https://kinavi.vercel.app/family) |
+| **4. Execution & Completeness** | Live production app on Vercel with **25 Neon Postgres tables**, **47 API routes**, private Vercel Blob audio proxy, **0 TypeScript errors**, and **51 automated Vitest tests**. | [kinavi.vercel.app](https://kinavi.vercel.app) · [`npm test`](#testing-and-verification) |
+| **5. Presentation & Communication** | Character-led 2:30 product film tracing one real concern from voice note to doctor question, paired with clean architecture & transparent scope boundaries. | [Demo Video](https://youtu.be/2jc63HXLcv0) · [MVP Boundaries](#mvp-boundaries--transparency) |
 
 ---
 
@@ -26,13 +40,25 @@ A mobile-first AI healthcare companion for older adults powered by three collabo
 
 Older adults managing chronic conditions face a recurring memory and coordination gap between doctor visits:
 
-1. **Immediate information loss:** Research published in the *Journal of the Royal Society of Medicine* shows patients immediately forget **40%–80%** of medical information provided by clinicians, and almost **half of what is remembered is recalled incorrectly** ([Kessels, JRSM / PMC539473](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC539473/)).
+1. **Immediate information loss:** Research published in the *Journal of the Royal Society of Medicine* shows patients immediately forget **40%–80%** of medical information provided by clinicians, and almost **half of what is remembered is recalled incorrectly** ([Kessels, JRSM / PMC539473](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC539473/) · [PubMed](https://pubmed.ncbi.nlm.nih.gov/12724430/)).
 2. **Living alone without a second pair of ears:** **26%–28%** (**~16.2 million**) of U.S. adults aged 65+ live alone ([Pew Research Center, Dec 2025](https://www.pewresearch.org/short-reads/2025/12/04/smaller-share-of-older-u-s-adults-live-alone-today-than-in-1990/) · [ACL Profile of Older Americans](https://acl.gov/sites/default/files/profile-of-older-americans/2023/Profile%20of%20Older%20Americans%202023.pdf)).
 3. **Fragmented family caregiving:** **63 million** U.S. adults (~1 in 4) act as family caregivers—**51 million** caring for an adult aged 50+—often coordinating from another city without clear visibility into visit plans or upcoming questions ([AARP & NAC, Caregiving in the US 2025](https://www.aarp.org/about-aarp/press-center/info-2025/caregiving-in-the-us-2025.html) · [NAC Hub](https://www.caregiving.org/caregiving-in-the-us-2025/)).
 
 ### Our approach
 
 **Kinavi** connects one spoken concern from a daily check-in all the way to the next doctor’s appointment and family update—without acting as a diagnostic chatbot.
+
+```mermaid
+flowchart LR
+    U[Older Adult] -->|Voice / text check-in| N[Nori · Nurse Agent]
+    N -->|Shared patient context| L[Luna · Scribe & Safety Agent]
+    L -->|Official drug/label.json| FDA[(openFDA API)]
+    L -->|Dated notes & label context| M[Milo · Planner Agent]
+    M -->|Saved doctor questions| U
+    U -->|Patient-approved read-only link| F[Family Mode · No Sign-up]
+    N & L & M <--> DB[(Neon Postgres · 25 Tables)]
+    L & N <--> BLOB[(Private Vercel Blob Audio)]
+```
 
 | Core module | Role in the patient journey | Implementation & safety boundary |
 |---|---|---|
@@ -57,23 +83,23 @@ Older adults managing chronic conditions face a recurring memory and coordinatio
 
 ## Technical proof
 
-Kinavi is built as a full-stack, schema-validated multi-agent system—not a single-prompt LLM wrapper:
+Kinavi is engineered as a full-stack, schema-validated multi-agent application built during **ForgeHacks December 2026**:
 
-| Layer | Verified implementation in this repository |
-|---|---|
-| **AI Model & Multi-Agent Engine** | Runs **Google Gemini** (`AI_PROVIDER=google`, configured with `gemini-3.1-flash-lite` for `AI_MODEL_MILO`, `AI_MODEL_LUNA`, and `AI_MODEL_NORI`) via the **Vercel AI SDK (`ai` v7)** with streaming responses, structured extraction, and tool calling across **11 modular agent files** (`src/agents/`). Provider-agnostic abstraction also supports OpenAI and Anthropic. |
-| **Official Grounding & Guardrails** | Direct integration with the official **openFDA Drug Labeling API** (`https://api.fda.gov/drug/label.json`) paired with explicit uncertainty disclosures and strict non-diagnosis guardrails—Kinavi surfaces questions for clinicians rather than diagnosing or altering prescriptions. |
-| **Database & Shared Contracts** | **25 relational PostgreSQL tables** on **Neon** via **Drizzle ORM** (including a partial unique index enforcing a single active care plan per patient), **47 Next.js App Router API endpoints** (`src/app/api/`), and end-to-end **Zod v4** request/response contracts (`src/contracts/` + `docs/api-contract.md`). |
-| **Privacy & Media Security** | Consultation and check-in audio files are stored in **private Vercel Blob storage** behind an owner-verified streaming proxy. Authentication uses **Better Auth** with HTTP-only sessions; Family Mode uses a dedicated HMAC-signed guest cookie (`FAMILY_SESSION_SECRET`) with section filtering, expiration, and instant revocation. |
-| **Automated Verification** | TypeScript strict typecheck passes with **0 errors** (`npm run typecheck`). Vitest suite includes **10 test files / 51 tests** covering agent tools, task actions, voice interpretation, openFDA parsing, Zod contracts, ownership boundaries, and family-link security & revocation. |
+| Layer | Verified implementation in this repository | Direct code evidence |
+|---|---|---|
+| **AI Model & Multi-Agent Engine** | Powered by **Google Gemini** (`AI_PROVIDER=google` via `@ai-sdk/google` & Vercel AI SDK `ai` v7) across three distinct companion roles (**Milo**, **Luna**, **Nori**) with streaming, structured extraction, and tool calling. Provider-agnostic layer also supports OpenAI and Anthropic. | [`src/agents/provider.ts`](src/agents/provider.ts) · [`src/agents/chat-service.ts`](src/agents/chat-service.ts) · [`src/agents/tools.ts`](src/agents/tools.ts) |
+| **Official Grounding & Guardrails** | Direct integration with the official **openFDA Drug Labeling API** (`https://api.fda.gov/drug/label.json`) paired with explicit uncertainty disclosures and strict non-diagnosis guardrails—Kinavi surfaces questions for clinicians rather than diagnosing or altering prescriptions. | [`src/agents/review-tools.ts`](src/agents/review-tools.ts) · [`src/server/__tests__/openfda.test.ts`](src/server/__tests__/openfda.test.ts) |
+| **Database & Shared Contracts** | **25 relational PostgreSQL tables** on **Neon** via **Drizzle ORM** (including a partial unique index enforcing a single active care plan per patient), **47 Next.js App Router API endpoints**, and end-to-end **Zod v4** request/response contracts. | [`src/db/`](src/db/) · [`src/contracts/`](src/contracts/) · [`src/server/__tests__/contracts.test.ts`](src/server/__tests__/contracts.test.ts) |
+| **Privacy & Media Security** | Consultation and check-in audio files live in **private Vercel Blob storage** behind an owner-verified streaming proxy. Authentication uses **Better Auth** (HTTP-only sessions); Family Mode uses a dedicated HMAC-signed guest cookie (`FAMILY_SESSION_SECRET`) with section filtering, expiration, and instant revocation. | [`src/server/__tests__/family-security.test.ts`](src/server/__tests__/family-security.test.ts) · [`src/server/__tests__/collaboration-and-ownership.test.ts`](src/server/__tests__/collaboration-and-ownership.test.ts) |
+| **Automated Verification** | TypeScript strict typecheck passes with **0 errors** (`npm run typecheck`). Vitest suite covers **10 test files / 51 tests** (46 offline unit tests + 5 DB-backed security & collaboration integration tests). | [`vitest.config.ts`](vitest.config.ts) · [`src/agents/companion-tools.test.ts`](src/agents/companion-tools.test.ts) |
 
-**Security & key isolation:** **Zero secret keys or `.env` files exist in git.** `.gitignore` excludes all `.env*` files except `.env.example` (which contains placeholders only). Production secrets (`GOOGLE_GENERATIVE_AI_API_KEY`, `DATABASE_URL`, `BETTER_AUTH_SECRET`, `FAMILY_SESSION_SECRET`, `BLOB_READ_WRITE_TOKEN`) live strictly as server-side environment variables and are never exposed via `NEXT_PUBLIC_*`.
+**Security & key isolation:** **Zero secret keys or `.env` files exist in git.** `.gitignore` excludes all `.env*` files except `.env.example` (placeholders only). Production secrets (`GOOGLE_GENERATIVE_AI_API_KEY`, `DATABASE_URL`, `BETTER_AUTH_SECRET`, `FAMILY_SESSION_SECRET`, `BLOB_READ_WRITE_TOKEN`) live strictly as server-side environment variables and are never exposed via `NEXT_PUBLIC_*`.
 
 ### Repository structure
 
 ```text
 src/
-  agents/         3-agent orchestration (Milo, Luna, Nori), Gemini/LLM provider, prompts & tools
+  agents/         3-agent orchestration (Milo, Luna, Nori), Gemini provider, prompts & tools
   app/            Next.js App Router pages (/, /dashboard, /family) & 47 backend API routes
   components/     Mobile-first patient UI, companion chat, audio waveform & family views
   contracts/      Shared Zod v4 schemas for agents, consultations, medications & family links
@@ -108,9 +134,9 @@ Open `http://localhost:3000`. Configure the required **server-side** environment
 | `BETTER_AUTH_SECRET` | 32+ char random secret for Better Auth HTTP-only sessions |
 | `FAMILY_SESSION_SECRET` | Separate 32+ char HMAC secret for signed account-less family guest cookies |
 | `BLOB_READ_WRITE_TOKEN` | Private Vercel Blob store token for consultation and voice audio |
-| `AI_PROVIDER` | Set to `google` for Gemini (also supports `openai` or `anthropic`) |
+| `AI_PROVIDER` | Set to `google` for Google Gemini (also supports `openai` or `anthropic`) |
 | `GOOGLE_GENERATIVE_AI_API_KEY` | Server-only Google Gemini API key *(never expose via `NEXT_PUBLIC_*`)* |
-| `AI_MODEL_MILO` / `AI_MODEL_LUNA` / `AI_MODEL_NORI` | Per-agent model IDs (production uses `gemini-3.1-flash-lite`) |
+| `AI_MODEL_MILO` / `AI_MODEL_LUNA` / `AI_MODEL_NORI` | Optional per-agent Gemini model overrides |
 | `STT_PROVIDER` / `TTS_PROVIDER` | Optional speech-to-text (`openai` / `deepgram`) and text-to-speech (`openai` / `elevenlabs`) |
 | `OPENFDA_API_KEY` | Optional openFDA API key to raise rate limits (works without a key) |
 | `ENABLE_DEMO_SEED` | Safety flag (`"true"` only when seeding the isolated Alice demo profile) |
@@ -133,5 +159,5 @@ npm run build
 ## MVP boundaries & transparency
 
 - **Decision support, not medical diagnosis:** Kinavi surfaces official openFDA label excerpts and helps patients organize questions for their clinician. It does not diagnose symptoms, guarantee drug-interaction completeness, or instruct users to stop or alter prescriptions.
-- **Guest vs. signed-in AI chat:** Signed-in patient sessions invoke the configured server-side Gemini provider; guest visitors see isolated demo conversations so provider keys remain protected.
+- **Guest vs. signed-in AI chat:** Signed-in patient sessions invoke the configured server-side Google Gemini provider; guest visitors see isolated demo conversations so provider keys remain protected.
 - **Isolated demo data:** Demo profile seeding (`demo_alice_primary`, `isDemoData: true`) is strictly gated behind `ENABLE_DEMO_SEED=true` and never overwrites non-demo accounts.
