@@ -1,3 +1,4 @@
+import { checklistReceipt, newItems } from "./checklist";
 import { tool } from "ai";
 import { z } from "zod";
 import { listConsultations, updateMedicationReview } from "@/server/luna-service";
@@ -23,6 +24,31 @@ export function reviewTools(userId: string, request: string) {
           items: review.checklist.map(({ label, completed }) => ({ title: label, completed })),
         })));
       },
+    }),
+    addReviewChecklist: tool({
+      description: "When asked to make a checklist for a medicine review, add practical follow-up tasks or questions to ask the clinician or pharmacist. Never invent a medicine, dose, safety result or clinical instruction. Select the matching review from listReviewTasks, and ask if the target is ambiguous.",
+      inputSchema: z.object({
+        reviewId: z.string().uuid().optional(),
+        items: z.array(taskTitle).min(1).max(8),
+      }),
+      execute: async input => enqueue(input, async () => {
+        const visits = await listConsultations(userId);
+        const reviews = visits.flatMap(visit => visit.medicationReviews ?? [])
+          .filter(review => !input.reviewId || input.reviewId === review.id);
+        if (reviews.length !== 1) return blocked(reviews.length
+          ? "Which medicine and visit is this checklist for?"
+          : "I couldn't find a medicine review for that list. Open or record a consultation first.");
+        const [review] = reviews;
+        const items = newItems(input.items, title => title, review.checklist.map(item => item.label));
+        if (items.length) {
+          await updateMedicationReview(userId, review.id, {
+            checklist: [...review.checklist, ...items.map(label => ({
+              id: crypto.randomUUID(), label, completed: false,
+            }))],
+          });
+        }
+        return checklistReceipt(review.extractedMedicationName + " review checklist", items);
+      }),
     }),
     changeReviewTask: tool({
       description: "Edit a personal medicine review checklist item only. Never alter findings, prescriptions, safety warnings or clinical instructions. Use listReviewTasks if needed. " + taskInstructions,
