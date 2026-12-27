@@ -7,6 +7,9 @@ import { demoTaskTools } from "./demo-task";
 
 const services = vi.hoisted(() => ({
   listAppointments: vi.fn(),
+  createPrepTask: vi.fn(),
+  createDoctorQuestion: vi.fn(),
+  createRoutineTask: vi.fn(),
   updatePrepTask: vi.fn(),
   deletePrepTask: vi.fn(),
   listConsultations: vi.fn(),
@@ -80,4 +83,56 @@ it("demo changes can only target the supplied sample list", async () => {
   expect(services.listAppointments).not.toHaveBeenCalled();
   expect(services.deletePrepTask).not.toHaveBeenCalled();
   expect(demoTaskTools("milo", "{}", "remove everything")).toBeUndefined();
+});
+
+it("adds distinct generated Milo tasks and questions only to the intended visit", async () => {
+  services.listAppointments.mockResolvedValue([{ ...visit, specialty: "Cardiology" }, {
+    ...visit, id: "other", specialty: "Dentist",
+  }]);
+  const tools = visitTools(owner, "Make a Cardiology checklist");
+  const items = [
+    { kind: "task", title: "Bring notebook" },
+    { kind: "task", title: "Pack reading glasses" },
+    { kind: "question", title: "What should I bring next time?" },
+  ];
+  const name = "addVisitChecklist";
+  expect(await call(tools, name, { items })).toMatchObject({ saved: false });
+  await call(tools, name, { appointmentId: visit.id, items });
+  expect(services.createPrepTask).toHaveBeenCalledExactlyOnceWith(owner, visit.id, {
+    title: "Pack reading glasses", source: "ai_suggestion",
+  });
+  expect(services.createDoctorQuestion).toHaveBeenCalledExactlyOnceWith(owner, visit.id, expect.objectContaining({
+    question: "What should I bring next time?", confirmationStatus: "unconfirmed",
+  }));
+});
+
+it("reports only the saved portion of a generated routine when a write fails", async () => {
+  services.listRoutineTasks.mockResolvedValue([task]);
+  services.createRoutineTask
+    .mockResolvedValueOnce({ title: "Read the mail", scheduledLabel: "4 PM" })
+    .mockRejectedValueOnce(new Error("database unavailable"));
+  const tools = routineTools(owner, "Make a to-do list");
+  const result = await call(tools, "addRoutineChecklist", { items: [
+    { title: "Bring notebook", scheduledTime: "15:00" },
+    { title: "Read the mail", scheduledTime: "16:00" },
+    { title: "Set out tomorrow's clothes", scheduledTime: "17:00" },
+  ] });
+  expect(result).toMatchObject({ saved: true, message: expect.stringContaining("Read the mail at 4 PM") });
+  expect(result).toMatchObject({ message: expect.stringContaining("couldn't verify the remaining items") });
+  expect(result).not.toMatchObject({ message: expect.stringContaining("Set out tomorrow's clothes") });
+  expect(services.createRoutineTask).toHaveBeenCalledTimes(2);
+});
+
+it("adds new Demo items in one reply and drops duplicates", async () => {
+  const tools = demoTaskTools("milo", JSON.stringify({ tasks: [task] }), "Make a checklist")!;
+  expect(await call(tools, "addSampleChecklist", { items: [
+    { title: "bring notebook!" },
+    { title: "Pack glasses" },
+    { title: "Pack glasses" },
+    { title: "What should I bring next time?", kind: "question" },
+  ] })).toMatchObject({ actions: [
+    { op: "add", title: "Pack glasses" },
+    { op: "add", title: "What should I bring next time?", kind: "question" },
+  ] });
+  expect(services.createPrepTask).not.toHaveBeenCalled();
 });
