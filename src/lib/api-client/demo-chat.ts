@@ -4,6 +4,7 @@ import {type Care, dateKey, time, uid} from './models'
 
 type DemoAction = {
   op: 'add'|'edit'|'remove'|'complete'|'reopen'
+  kind?: 'task'|'question'
   id?: string
   title?: string
   time?: string
@@ -16,6 +17,13 @@ function demoTasks(care: Care, id: AgentId) {
 }
 
 function applyDemoAction(care: Care, id: AgentId, action: DemoAction) {
+  if (id==='milo' && action.op==='add' && action.kind==='question' && action.title) {
+    const visit=care.visits[0]
+    if (!visit) return false
+    const questions=visit.doctorQuestions??=[]
+    questions.push({id:uid(),question:action.title,asked:false,sourceAgentId:'milo'})
+    return true
+  }
   const items = demoTasks(care,id)
   if (!items) return false
   const title = action.title?.trim()
@@ -58,6 +66,7 @@ export async function demoConversation(care:Care,agentId:AgentId,content:string)
   if(!care.demo) throw new Error('Open Demo first.')
   const visit=care.visits[0]
   const context={
+    questions:agentId==='milo'?visit?.doctorQuestions?.slice(-4).map(q=>q.question.slice(0,55)):undefined,
     tasks:demoTasks(care,agentId)?.slice(0,8).map(item=>({
       id:item.id, title:('label' in item?item.label:item.title).slice(0,60),completed:item.completed,
       scheduledTime:'scheduledTime' in item?item.scheduledTime:undefined,
@@ -69,12 +78,15 @@ export async function demoConversation(care:Care,agentId:AgentId,content:string)
   const messages=care.threads[agentId].slice(-7).map(m=>({role:m.role,content:m.content.slice(0,4000)}))
   messages.push({role:'user',content})
   while(JSON.stringify(context).length>1200 && context.tasks?.length) context.tasks.pop()
-  const result=await api<{content:string;action?:DemoAction}>('agents/demo',{
+  while(JSON.stringify(context).length>1200 && context.questions?.length) context.questions.pop()
+  const result=await api<{content:string;action?:DemoAction;actions?:DemoAction[]}>('agents/demo',{
     agentId,messages,context:JSON.stringify(context),
   })
   const next=structuredClone(care)
   let answer=result.content
-  if(result.action && !applyDemoAction(next,agentId,result.action)){
+  const actions = result.actions ?? (result.action ? [result.action] : [])
+  const applied = actions.map(action=>applyDemoAction(next,agentId,action))
+  if(applied.some(success=>!success)){
     answer='I could not find that task. Which item on the checklist did you mean?'
   }
   const createdAt=new Date().toISOString()
