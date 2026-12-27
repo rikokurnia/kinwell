@@ -1,3 +1,4 @@
+import { appendChecklist, newItems } from "./checklist";
 import { tool } from "ai";
 import { z } from "zod";
 import {
@@ -21,6 +22,40 @@ const visitItem = z.object({
 export function visitTools(userId: string, request: string) {
   const enqueue = taskQueue();
   return {
+    addVisitChecklist: tool({
+      description: "Generate a visit preparation checklist or doctor questions and save them to the dashboard when asked. Add only, preserving all existing items and completions. Use practical preparation and clear questions. If several upcoming visits exist, identify the one the patient means first.",
+      inputSchema: z.object({
+        appointmentId: z.string().uuid().optional(),
+        items: z.array(z.object({
+          kind: z.enum(["task", "question"]),
+          title: z.string().trim().min(1).max(200),
+        })).min(1).max(8),
+      }),
+      execute: async input => enqueue(input, async () => {
+        const visits = (await listAppointments(userId)).filter(visit =>
+          visit.status === "upcoming" && (!input.appointmentId || input.appointmentId === visit.id)
+        );
+        if (visits.length !== 1) return blocked(visits.length
+          ? "Which upcoming visit should I use?"
+          : "Which visit is this for? Add an upcoming visit first if you haven't scheduled one yet.");
+        const [visit] = visits;
+        const items = newItems(input.items, item => item.title, [
+          ...(visit.prepTasks ?? []).map(task => task.title),
+          ...(visit.doctorQuestions ?? []).map(question => question.question),
+        ]);
+        return appendChecklist(items, visit.specialty + " visit", async ({ title, kind }) => {
+          if (kind === "task") {
+            await createPrepTask(userId, visit.id, { title, source: "ai_suggestion" });
+          } else {
+            await createDoctorQuestion(userId, visit.id, {
+              question: title, sourceAgentId: "milo", dataSource: "ai_suggestion",
+              confirmationStatus: "unconfirmed",
+            });
+          }
+          return title;
+        });
+      }),
+    }),
     changeVisitItem: tool({
       description: "Manage a visit checklist item or doctor question for an upcoming visit. Complete a question when asked. " + taskInstructions,
       inputSchema: visitItem,
