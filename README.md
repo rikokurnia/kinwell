@@ -6,7 +6,7 @@
 
 **Helps older adults remember what their doctor said and keep family updated.**
 
-A mobile-first AI healthcare companion for older adults powered by three collaborating AI companions—**Milo** (before the visit), **Luna** (during the visit), and **Nori** (after the visit)—running on **Google Gemini** (`gemini-3.1-flash-lite`) via the Vercel AI SDK, grounded in official **openFDA** drug labeling references, backed by private audio storage, and paired with account-less read-only family sharing.
+A mobile-first AI healthcare companion for older adults powered by three collaborating AI companions—**Milo** (before the visit), **Luna** (during the visit), and **Nori** (after the visit)—running on **Google Gemini** via the Vercel AI SDK, grounded in official **openFDA** drug labeling references, backed by private audio storage, and paired with account-less read-only family sharing.
 
 [![Track](https://img.shields.io/badge/ForgeHacks_Dec_2026-AI_for_Social_Good-0D9488?style=flat-square)](https://forgehacks-december-2026.devpost.com/)
 [![AI Engine](https://img.shields.io/badge/AI_Engine-Google_Gemini_(3_Agents)-2563EB?style=flat-square)](#technical-proof)
